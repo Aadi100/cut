@@ -7,8 +7,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, File, Form, Header, Request, Response, UploadFile
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import __version__
 from .accounts import AuthError, LimitError
@@ -19,6 +21,32 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("application/wasm", ".wasm")
+
+# Pages of the web app: one HTML file each, all sharing css/base.css. These win over the static mount.
+PAGES = {
+    "/": "index.html",                 # home (landing)
+    "/signin": "auth.html",
+    "/signup": "auth.html",
+    "/app": "dashboard.html",
+    "/app/editor": "editor.html",
+    "/app/settings": "settings.html",
+    "/help": "help.html",
+}
+# Files in web/ that are for developers only and must never be served to visitors.
+_PRIVATE_DIRS = {"tests", "node_modules"}
+_PRIVATE_FILES = {"package.json", "package-lock.json"}
+
+
+class PublicFiles(StaticFiles):
+    """web/ without its tests, package files and node_modules."""
+
+    async def get_response(self, path: str, scope):
+        parts = [x for x in path.replace("\\", "/").split("/") if x]
+        if (parts and parts[0] in _PRIVATE_DIRS) or (parts and parts[-1] in _PRIVATE_FILES):
+            raise StarletteHTTPException(404)
+        if parts and parts[0] == "api":       # an unknown API path is a JSON 404, never the HTML page
+            raise StarletteHTTPException(404)
+        return await super().get_response(path, scope)
 
 
 def create_app(svc: Service | None = None) -> FastAPI:
@@ -44,6 +72,14 @@ def create_app(svc: Service | None = None) -> FastAPI:
     @app.exception_handler(UserError)
     async def _user_error(_, e: UserError):
         return JSONResponse({"error": e.user_message}, status_code=e.status)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, e: StarletteHTTPException):
+        # a missing page gets the friendly 404 page; API and file requests keep the plain JSON answer
+        if (e.status_code == 404 and not request.url.path.startswith("/api/")
+                and "text/html" in request.headers.get("accept", "")):
+            return FileResponse(WEB / "404.html", status_code=404)
+        return await http_exception_handler(request, e)
 
     @app.exception_handler(AuthError)
     async def _auth_error(_, e: AuthError):
@@ -221,8 +257,17 @@ def create_app(svc: Service | None = None) -> FastAPI:
     def health():
         return {"ok": True}
 
-    # The editor itself (static files). Mounted last so /api routes win.
-    app.mount("/", StaticFiles(directory=str(WEB), html=True), name="web")
+    def _page(name: str):
+        def handler():
+            return FileResponse(WEB / name, headers={"Cache-Control": "no-cache"})
+        return handler
+
+    for route, name in PAGES.items():
+        for r in {route, route.rstrip("/") + "/"}:       # /app and /app/ both work
+            app.add_api_route(r, _page(name), methods=["GET"], include_in_schema=False)
+
+    # Scripts, styles, fonts and the other static files. Mounted last so /api and the pages win.
+    app.mount("/", PublicFiles(directory=str(WEB), html=True), name="web")
     return app
 
 

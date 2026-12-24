@@ -18,7 +18,7 @@ function fakeCtx() {
 }
 
 async function boot() {
-  const html = readFileSync(path.join(here, '..', 'index.html'), 'utf8').replace(/<script type="module".*?<\/script>/, '');
+  const html = readFileSync(path.join(here, '..', 'editor.html'), 'utf8').replace(/<script type="module".*?<\/script>/, '');
   const dom = new JSDOM(html, { url: 'http://localhost:8020/', pretendToBeVisual: true });
   const w = dom.window;
   w.HTMLCanvasElement.prototype.getContext = () => fakeCtx();

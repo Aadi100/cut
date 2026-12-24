@@ -31,6 +31,18 @@ import { bindCleanCard, bindLoudness, cleanCardHtml, fillLoudness } from './clea
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const LS_PROJECT = 'rcut.project';
+const TEMPLATES = {
+  youtube: { name: 'YouTube video', width: 1920, height: 1080 },
+  shorts: { name: 'Short', width: 1080, height: 1920 },
+  square: { name: 'Square post', width: 1080, height: 1080 },
+};
+/** A new empty project with a known id (the dashboard makes the id), optionally in a template's frame size. */
+function freshProject(id, template) {
+  const t = TEMPLATES[template];
+  const p = createProject(t ? { name: t.name, width: t.width, height: t.height } : {});
+  p.id = id;
+  return p;
+}
 const ICONS = {
   video: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>',
   image: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
@@ -64,7 +76,12 @@ class App {
     await this.store.init();
     await loadFonts();
     await startBrand(this);
-    this.project = this._loadLocal() || createProject();
+    // /app/editor?project=<id> opens that project (from the server when it's there, else a fresh one with that id)
+    const params = new URLSearchParams(window.location.search);
+    const local = this._loadLocal();
+    const want = (params.get('project') || '').slice(0, 80);
+    this.wantProject = want && (!local || local.id !== want) ? want : null;
+    this.project = this.wantProject ? freshProject(want, params.get('template')) : (local || createProject());
     this.saved = JSON.stringify(this.project);
     for (const id of Object.keys(this.project.media)) if (await this.store.get(id)) this.available.add(id);
 
@@ -92,9 +109,21 @@ class App {
     }
     this._renderAccount();
     renderCaptionsTab(this);
+    if (this.wantProject) await this._openWanted(local);
     if (this.cloud.on) { await this.cloud.checkNewer(); this.cloud.schedule(); }
+    if (params.get('ask')) this.askBar.focus(params.get('say') ? params.get('say').slice(0, 300) : undefined);
     const missing = Object.keys(this.project.media).filter((id) => !this.available.has(id));
     if (missing.length) this.toast(`${missing.length} file(s) need importing again. Import the same files and they reconnect.`);
+  }
+
+  /** Open the project named in the address: keep what was open here safe on the server, then load the wanted one. */
+  async _openWanted(local) {
+    if (!this.cloud.on) return;
+    if (local && local.clips.length) {
+      try { const r = await this.api.saveProject(local, { rev: this.cloud.rev(local.id) }); this.cloud.setRev(local.id, r.rev); } catch { /* the server keeps its last save */ }
+    }
+    try { await this.cloud.open(this.wantProject); }
+    catch (e) { if (e.status !== 404) this.toast(`Couldn't open that project: ${e.message}`, 6000); }
   }
 
   // ---- project state ------------------------------------------------------------------------
@@ -375,6 +404,9 @@ class App {
     $('#btn-frame').addEventListener('click', () => this.saveFrame());
     $('#btn-account').addEventListener('click', () => this.openAccount());
     $('#btn-help').addEventListener('click', () => $('#help-dialog').showModal());
+    $('#btn-ai').addEventListener('click', () => this.askBar.focus());
+    $('#pe-import').addEventListener('click', () => fileInput.click());
+    $$('.pe-chips [data-ask]').forEach((b) => b.addEventListener('click', () => this.askBar.focus(b.dataset.ask)));
     $$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
     $('#menu-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#file-menu').classList.toggle('open'); });
     document.addEventListener('click', () => $('#file-menu').classList.remove('open'));

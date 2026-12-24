@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor · Radixyn Cut</title>
+  <meta name="description" content="Edit videos in your browser: multi-track timeline, trim, split and export to MP4 without uploading.">
+  <meta name="theme-color" content="#121418">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/app" title="Back to dashboard"><img src="/icon.svg" alt="" width="26" height="26"><span>Radixyn <b>Cut</b></span></a>
+  <div class="menu">
+    <button id="menu-btn" class="btn ghost">Project ▾</button>
+    <div id="file-menu" class="menu-list">
+      <a id="btn-dashboard" class="menu-link" href="/app">← Back to dashboard</a>
+      <button id="btn-new">New project</button>
+      <button id="btn-open">Open project file…</button>
+      <button id="btn-projects" hidden>Projects on your server…</button>
+      <button id="btn-save-file">Save project file (Ctrl+S)</button>
+      <button id="btn-frame">Save this frame as PNG</button>
+    </div>
+    <input id="project-input" type="file" accept=".json,application/json" hidden>
+  </div>
+  <input id="project-name" class="name-input" aria-label="Project name" maxlength="120">
+  <span id="save-state" class="muted small">Saved in this browser</span>
+  <div class="spacer"></div>
+  <button id="btn-undo" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button id="btn-redo" class="icon-btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+  <button id="btn-help" class="icon-btn" title="Shortcuts and help" aria-label="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
+  <button id="btn-ai" class="btn ghost ai-btn" title="Ask the AI to edit (press /)"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>AI</button>
+  <button id="btn-account" class="btn ghost" hidden>Sign in</button>
+  <button id="btn-export" class="btn primary"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>Export</button>
+</header>
+
+<main class="workspace">
+  <section class="panel bin-panel" aria-label="Library">
+    <nav class="tabs" role="tablist" aria-label="Library">
+      <button class="tab on" data-tab="media" role="tab"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Media</button>
+      <button class="tab" data-tab="text" role="tab"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>Text</button>
+      <button class="tab" data-tab="captions" role="tab"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M13 15h4M7 11h10"/></svg>Captions</button>
+      <button class="tab" data-tab="effects" role="tab"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18.5 15.5l.8 2 2 .7-2 .8-.8 2-.7-2-2-.8 2-.7z"/></svg>Effects</button>
+      <button class="tab" data-tab="brand" role="tab"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>Brand</button>
+    </nav>
+
+    <div class="tab-page" data-page="media">
+      <div class="panel-head">
+        <div class="seg" role="tablist" aria-label="Filter media">
+          <button class="on" data-filter="all" role="tab">All</button>
+          <button data-filter="video" role="tab">Video</button>
+          <button data-filter="audio" role="tab">Audio</button>
+          <button data-filter="image" role="tab">Pictures</button>
+        </div>
+        <button id="btn-import" class="btn small primary import-btn" title="Import files" aria-label="Import files"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Import</span></button>
+        <input id="file-input" type="file" multiple accept="video/*,audio/*,image/*" hidden>
+      </div>
+      <div id="bin-empty" class="bin-empty">
+        <svg class="empty-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4-2.5-4-2.5z"/></svg>
+        <p class="empty-title">Bring in your footage</p>
+        <p class="muted small">Drop videos, pictures or music anywhere on this window.</p>
+        <button id="bin-empty-import" class="btn primary">Choose files</button>
+        <p class="muted tiny">Files stay on your computer unless you export on the server.</p>
+      </div>
+      <div id="bin" class="bin"></div>
+    </div>
+
+    <div class="tab-page" data-page="text" hidden>
+      <p class="page-hint">Click a look to add it at the playhead, or drag it onto the timeline. Then type your words on the right.</p>
+      <div id="text-presets" class="preset-grid"></div>
+    </div>
+
+    <div class="tab-page" data-page="effects" hidden>
+      <section class="side-card">
+        <h3>Transitions</h3>
+        <p class="page-hint flush">Click one to put it on the cut at the selected clip, or the cut nearest the playhead.</p>
+        <div id="transition-grid" class="tr-grid"></div>
+      </section>
+      <section class="side-card">
+        <h3>Colour looks</h3>
+        <p class="page-hint flush">Select one or more clips, then pick a look. Fine tune it in the clip settings on the right.</p>
+        <div id="look-grid" class="look-grid"></div>
+      </section>
+    </div>
+
+    <div class="tab-page" data-page="brand" hidden>
+      <section class="side-card">
+        <h3>Templates</h3>
+        <p class="page-hint flush">Each one adds ready clips at the playhead in your colours and fonts. Change anything after.</p>
+        <div id="template-grid" class="tpl-grid"></div>
+      </section>
+      <section class="side-card">
+        <h3>Your brand</h3>
+        <div id="brand-kit" class="brand-kit"></div>
+      </section>
+    </div>
+
+    <div class="tab-page" data-page="captions" hidden>
+      <section class="side-card">
+        <h3>Make captions from speech</h3>
+        <div class="row2">
+          <label class="field-col"><span>Language</span><select id="cap-lang"><option value="auto">Detect</option><option value="en">English</option><option value="ur">Urdu</option><option value="hi">Hindi</option><option value="ar">Arabic</option></select></label>
+          <label class="field-col"><span>Line length</span><select id="cap-mode"><option value="short">Short, punchy</option><option value="sentence">Full sentences</option></select></label>
+        </div>
+        <div class="sub">Look</div>
+        <div id="cap-styles" class="chips"></div>
+        <button id="cap-auto" class="btn primary wide"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>Generate captions</button>
+        <div id="cap-progress" class="mini-progress" hidden><progress max="1" value="0"></progress><span id="cap-stage" class="tiny"></span></div>
+        <p id="cap-auto-note" class="tiny"></p>
+      </section>
+      <section class="side-card">
+        <h3>Already have captions?</h3>
+        <button id="cap-import" class="btn wide"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Import SRT or VTT file</button>
+        <input id="cap-file" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" hidden>
+        <button id="cap-empty" class="btn ghost wide">Type captions yourself</button>
+      </section>
+    </div>
+  </section>
+
+  <section class="stage" aria-label="Preview">
+    <div class="preview-area">
+      <div id="preview-wrap" class="preview-wrap"><canvas id="preview" width="1280" height="720"></canvas>
+        <div id="rec-overlay" class="rec-overlay" hidden><span class="rec-count"></span><span class="rec-badge"><span class="rec-dot"></span><span class="rec-time">0:00</span></span></div>
+        <div id="preview-empty" class="preview-empty"><p>Your video will play here</p><span>Add media to the timeline to start</span>
+          <div class="pe-actions"><button id="pe-import" class="btn primary" type="button">Choose files</button><span class="pe-or">or tell the AI what you want</span></div>
+          <div class="pe-chips" role="group" aria-label="Example requests">
+            <button class="chip" type="button" data-ask="Cut the pauses and the ums">Cut the pauses and the ums</button>
+            <button class="chip" type="button" data-ask="Add captions">Add captions</button>
+            <button class="chip" type="button" data-ask="Make a 30 second vertical short of the best part">Make a 30 s vertical short</button>
+          </div></div>
+      </div>
+      <span id="preview-meta" class="preview-meta"></span>
+    </div>
+    <div id="ask-slot"></div>
+    <div class="transport">
+      <span class="timecode"><span id="time-now">00:00:00</span><span class="muted"> / </span><span id="time-total" class="muted">00:00:00</span></span>
+      <div class="transport-btns">
+        <button id="btn-start" class="icon-btn" title="Go to start (Home)" aria-label="Go to start"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7V5z"/></svg></button>
+        <button id="btn-prev" class="icon-btn" title="Back one frame (←)" aria-label="Back one frame"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button id="btn-play" class="icon-btn play" title="Play (Space)" aria-label="Play or pause"><svg class="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8V4z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M7 4h4v16H7zM14 4h4v16h-4z"/></svg></button>
+        <button id="btn-next" class="icon-btn" title="Forward one frame (→)" aria-label="Forward one frame"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button id="btn-end" class="icon-btn" title="Go to end (End)" aria-label="Go to end"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7V5z"/></svg></button>
+      </div>
+      <div class="transport-right">
+        <label id="copies-toggle" class="mini-check" title="Play light copies of big videos in the preview. Exports always use the originals." hidden><input id="use-copies" type="checkbox"><span>Light copies</span></label>
+        <select id="preview-size" class="mini-select" title="Preview quality. Lower is smoother on slower computers; exports are always full quality." aria-label="Preview quality"></select>
+        <div id="meter" class="meter" title="Sound level" aria-hidden="true"><i></i><i></i></div>
+        <button id="btn-rec-sound" class="icon-btn small" title="Play the video's sound while recording (use headphones)" aria-label="Hear the video while recording" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg></button>
+        <button id="btn-record" class="btn small rec" title="Record a voiceover from the playhead (R)"><span class="rec-dot"></span><span class="rec-label">Record voice</span></button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel inspector" aria-label="Properties">
+    <div class="panel-head"><h2 id="inspector-title">Project</h2></div>
+    <div id="project-panel" class="insp-project">
+      <label class="field-col"><span>Frame size</span><select id="preset"></select></label>
+      <label class="field-col"><span>Frame rate</span><select id="fps"></select></label>
+      <label class="field-col"><span>Background</span><input id="bg" type="color" value="#000000"></label>
+      <label class="field-col"><span>Loudness when exporting</span><select id="loudness"></select></label>
+      <div class="loud-row"><button id="btn-measure" class="btn small" title="Measure how loud the whole mix is">Measure the mix</button><p id="loudness-note" class="small muted" aria-live="polite"></p></div>
+      <section class="insp-card proj-markers" data-card="markers"><h4>Markers <button id="btn-add-marker" title="Add a marker at the playhead (M)">Add</button></h4>
+        <div id="markers-list" class="markers-list"></div>
+        <button id="btn-chapters" class="btn small" title="Copy the markers as a chapter list for a YouTube description">Copy as YouTube chapters</button>
+      </section>
+      <p class="insp-tip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Select a clip on the timeline to change it. Add titles and captions from the Text and Captions tabs.</span></p>
+    </div>
+    <div id="inspector-body"></div>
+  </aside>
+</main>
+
+<div id="splitter" class="splitter" role="separator" aria-orientation="horizontal" title="Drag to resize the timeline"></div>
+<section id="timeline" class="timeline" aria-label="Timeline">
+  <div class="tl-toolbar">
+    <div class="group">
+      <button class="icon-btn on" data-tool="select" title="Select and move (V)" aria-label="Select tool"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6L5 3z"/></svg></button>
+      <button class="icon-btn" data-tool="razor" title="Cut tool: click a clip to cut it (C)" aria-label="Cut tool"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1L20 20M8.1 15.9L20 4"/></svg></button>
+      <button class="icon-btn" data-tool="ripple" title="Ripple trim: drag an edge and the clips after it follow, so no gap is left (B, or Alt+drag an edge)" aria-label="Ripple trim tool"><svg viewBox="0 0 24 24"><path d="M10 4H6v16h4"/><path d="M13 12h8M18 9l3 3-3 3"/></svg></button>
+      <button class="icon-btn" data-tool="roll" title="Roll: drag a cut to move it; one clip gets longer as the other gets shorter (E)" aria-label="Roll tool"><svg viewBox="0 0 24 24"><path d="M10 4H7v16h3M14 4h3v16h-3"/><path d="M2 12h3M19 12h3"/></svg></button>
+      <button class="icon-btn" data-tool="slip" title="Slip: drag a clip to show a different part of its footage in the same place (Y)" aria-label="Slip tool"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 12h8M10 10l-2 2 2 2M14 10l2 2-2 2"/></svg></button>
+      <button class="icon-btn" data-tool="slide" title="Slide: drag a clip between its neighbours; they get longer or shorter to stay touching (U)" aria-label="Slide tool"><svg viewBox="0 0 24 24"><rect x="8" y="6" width="8" height="12" rx="1.5"/><path d="M2 12h4M4 10l-2 2 2 2M18 12h4M20 10l2 2-2 2"/></svg></button>
+      <span class="sep"></span>
+      <button id="btn-split" class="btn small" title="Split at the playhead (S)"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l-4 5 4 5M16 7l4 5-4 5"/></svg>Split</button>
+      <button id="btn-delete" class="btn small" title="Delete (Delete)"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Delete</button>
+      <button id="btn-ripple" class="btn small" title="Delete and close the gap (Shift+Delete)"><svg viewBox="0 0 24 24"><path d="M4 12h6M14 12h6M10 8l-4 4 4 4M14 8l4 4-4 4"/></svg>Ripple delete</button>
+      <span class="sep"></span>
+      <button id="btn-snap" class="icon-btn on" title="Snap to clip edges and the playhead (N)" aria-label="Snapping"><svg viewBox="0 0 24 24"><path d="M6 3v8a6 6 0 0 0 12 0V3M6 7h4M14 7h4"/></svg></button>
+    </div>
+    <div class="group">
+      <button id="btn-add-video-track" class="btn small ghost" title="Add a video track"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Video track</button>
+      <button id="btn-add-audio-track" class="btn small ghost" title="Add an audio track"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Audio track</button>
+      <span class="sep"></span>
+      <button id="btn-zoom-out" class="icon-btn" title="Zoom out (-)" aria-label="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M21 21l-5-5"/></svg></button>
+      <button id="btn-zoom-fit" class="btn small ghost" title="Fit the whole project (\)">Fit</button>
+      <button id="btn-zoom-in" class="icon-btn" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M21 21l-5-5"/></svg></button>
+    </div>
+  </div>
+  <div class="tl-body">
+    <div class="tl-heads"></div>
+    <div class="tl-scroll">
+      <div class="tl-canvas">
+        <div class="tl-ruler"></div>
+        <div class="tl-rows"></div>
+        <div id="tl-empty" class="tl-empty">Drag clips from Media onto a track, or double-click a clip to add it at the playhead</div>
+        <div class="tl-playhead"><span></span></div>
+        <div class="tl-snapline"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<dialog id="export-dialog" class="dialog">
+  <h3>Export</h3>
+  <div class="seg ex-kind" id="ex-kind" role="tablist" aria-label="What to export">
+    <button data-kind="video" role="tab">Video</button><button data-kind="gif" role="tab">GIF</button><button data-kind="audio" role="tab">Sound only</button><button data-kind="still" role="tab">Still image</button>
+  </div>
+  <div class="ex-body">
+    <div class="grid2">
+      <label class="field-col"><span>File name</span><input id="ex-name"></label>
+      <label class="field-col" data-for="video"><span>Made for</span><select id="ex-preset"></select></label>
+      <label class="field-col" data-for="still"><span>Made for</span><select id="ex-still-preset"></select></label>
+      <label class="field-col" data-for="video" id="ex-size-wrap"><span>Size</span><select id="ex-size"></select></label>
+      <label class="field-col" data-for="video"><span>Quality</span><select id="ex-quality"></select></label>
+      <label class="field-col" data-for="gif"><span>Width</span><select id="ex-gif-width"></select></label>
+      <label class="field-col" data-for="gif"><span>Smoothness</span><select id="ex-gif-fps"></select></label>
+      <label class="field-col" data-for="audio"><span>Format</span><select id="ex-audio-format"></select></label>
+      <label class="field-col" data-for="video gif audio"><span>Where to render</span><select id="ex-engine"></select></label>
+    </div>
+    <div id="ex-shape" class="ex-shape" hidden>
+      <canvas id="ex-shape-preview" width="120" height="120" aria-label="How the picture sits in the new shape"></canvas>
+      <div class="ex-shape-opts">
+        <span class="small">The picture is a different shape from this frame.</span>
+        <div class="seg mini-text" id="ex-fit" role="radiogroup" aria-label="Fit or fill">
+          <button data-fit="fit" role="radio">Fit, with bars</button><button data-fit="fill" role="radio">Fill, cut the edges</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="ex-note" class="muted small"></p>
+  <p id="ex-format" class="muted small"></p>
+  <div id="ex-progress" class="ex-progress" hidden>
+    <progress id="ex-bar" max="1" value="0"></progress>
+    <div id="ex-stage" class="small"></div>
+  </div>
+  <div id="ex-result" class="ex-result" hidden>
+    <video id="ex-video" controls playsinline></video>
+    <img id="ex-img" alt="The exported picture" hidden>
+    <audio id="ex-audio" controls hidden></audio>
+    <p id="ex-result-text" class="small"></p>
+    <a id="ex-download" class="btn primary" href="#">Download</a>
+  </div>
+  <div class="dialog-actions">
+    <button id="ex-cancel" class="btn ghost">Close</button>
+    <button id="ex-start" class="btn primary">Export</button>
+  </div>
+</dialog>
+
+<dialog id="projects-dialog" class="dialog wide">
+  <h3>Projects on your server</h3>
+  <div class="pj-here"><p id="projects-files" class="small"></p><button id="projects-upload" class="btn small">Upload them</button></div>
+  <p class="muted small">Projects save to your server a few seconds after each change, and the last 30 saves of each are kept. Upload a project's files to open it complete on another computer.</p>
+  <div id="projects-list" class="pj-list"></div>
+  <div class="dialog-actions"><button class="btn ghost" data-close>Close</button></div>
+</dialog>
+
+<dialog id="cloud-dialog" class="dialog narrow">
+  <h3 id="cloud-title"></h3>
+  <p id="cloud-text" class="small"></p>
+  <div class="dialog-actions"><button id="cloud-keep" class="btn ghost"></button><button id="cloud-open" class="btn primary"></button></div>
+</dialog>
+
+<dialog id="account-dialog" class="dialog narrow">
+  <h3>Radixyn account</h3>
+  <p class="muted small">Editing and exporting in your browser need no account. Sign in to use server exports.</p>
+  <div id="acc-signed" hidden>
+    <p id="acc-who"></p>
+    <button id="acc-logout" class="btn">Sign out</button>
+  </div>
+  <form id="account-form" class="stack">
+    <label class="field-col"><span>Email</span><input id="acc-email" type="email" autocomplete="email" required></label>
+    <label class="field-col"><span>Password</span><input id="acc-password" type="password" autocomplete="current-password" minlength="8" required></label>
+    <p id="acc-error" class="error small"></p>
+    <div class="dialog-actions">
+      <button class="btn ghost" type="submit" value="signup">Create account</button>
+      <button class="btn primary" type="submit" value="login">Sign in</button>
+    </div>
+  </form>
+  <div class="dialog-actions"><button class="btn ghost" data-close>Close</button></div>
+</dialog>
+
+<dialog id="help-dialog" class="dialog">
+  <h3>Shortcuts</h3>
+  <table class="keys">
+    <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Split the selected clip (or every clip) at the playhead</td></tr>
+    <tr><td><kbd>C</kbd> / <kbd>V</kbd></td><td>Cut tool / select tool</td></tr>
+    <tr><td><kbd>B</kbd> / <kbd>E</kbd> / <kbd>Y</kbd> / <kbd>U</kbd></td><td>Ripple trim / roll / slip / slide tool</td></tr>
+    <tr><td><kbd>Alt</kbd> drag an edge</td><td>Ripple trim with any tool</td></tr>
+    <tr><td><kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd></td><td>Play backwards / stop / play forwards (press again to go faster)</td></tr>
+    <tr><td><kbd>K</kbd> held with <kbd>J</kbd> or <kbd>L</kbd></td><td>One frame back or forward</td></tr>
+    <tr><td><kbd>M</kbd></td><td>Add a marker at the playhead</td></tr>
+    <tr><td><kbd>Shift</kbd><kbd>M</kbd> / <kbd>Alt</kbd><kbd>M</kbd></td><td>Next / previous marker</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Delete the selected clips</td></tr>
+    <tr><td><kbd>Shift</kbd><kbd>Delete</kbd></td><td>Delete and close the gap</td></tr>
+    <tr><td><kbd>Ctrl</kbd><kbd>D</kbd></td><td>Duplicate the selected clip</td></tr>
+    <tr><td><kbd>Ctrl</kbd><kbd>Z</kbd> / <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></td><td>Undo / redo</td></tr>
+    <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>One frame back / forward (hold Shift for one second)</td></tr>
+    <tr><td><kbd>+</kbd> / <kbd>-</kbd> / <kbd>\</kbd></td><td>Zoom in / out / fit</td></tr>
+    <tr><td><kbd>N</kbd></td><td>Snapping on or off</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Add a title at the playhead</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Record a voiceover from the playhead (R or Space to stop)</td></tr>
+    <tr><td><kbd>Ctrl</kbd><kbd>wheel</kbd></td><td>Zoom the timeline at the pointer</td></tr>
+    <tr><td><kbd>Ctrl</kbd><kbd>E</kbd></td><td>Export</td></tr>
+  </table>
+  <p class="muted small">Drag clips to move them between tracks; drag their edges to trim. Higher video tracks cover lower ones.</p>
+  <div class="dialog-actions"><button class="btn primary" data-close>Got it</button></div>
+</dialog>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<noscript><p class="fatal">Radixyn Cut needs JavaScript.</p></noscript>
+<div id="small-screen" class="small-screen" role="note"><h2>The editor needs a bigger screen</h2><p>Open Radixyn Cut on a computer or a tablet held sideways (at least 1280 pixels wide). Your projects are safe on your account.</p><a class="btn primary" href="/app">Back to dashboard</a></div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

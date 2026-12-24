@@ -73,6 +73,17 @@ export class AskBar {
     document.addEventListener('pointerdown', (e) => { if (this.panel.dataset.kind === 'tips' && !e.target.closest('#ask')) this.close(); });
   }
 
+  /** Put the cursor in the bar (the AI button, the "/" key and the example chips use this). */
+  focus(text) {
+    if (typeof text === 'string') {
+      this.input.value = text;
+      this.close();
+    }
+    this.input.focus();
+    this.input.setSelectionRange?.(this.input.value.length, this.input.value.length);
+    this.input.scrollIntoView?.({ block: 'nearest' });
+  }
+
   get ready() {
     const i = this.app.serverInfo;
     return Boolean(i && i.ai && (this.app.user || i.open));

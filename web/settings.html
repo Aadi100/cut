@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · Radixyn Cut</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="site" data-page="settings">
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="side" aria-label="Sidebar">
+    <a class="logo" href="/app"><img src="/icon.svg" alt="" width="28" height="28"><span>Radixyn <b>Cut</b></span></a>
+    <nav aria-label="App">
+      <a href="/app" data-nav="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      <a href="/app#templates" data-nav="templates"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>Templates</a>
+      <a href="/app/settings" data-nav="settings" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      <a href="/help" data-nav="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Help</a>
+    </nav>
+    <div id="side-plan" class="side-foot" hidden></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar2">
+      <a class="logo" href="/app"><img src="/icon.svg" alt="" width="28" height="28"><span>Radixyn <b>Cut</b></span></a>
+      <div class="grow"></div>
+      <div id="user-menu" class="user-menu"></div>
+    </header>
+
+    <main id="main" class="page">
+      <div class="page-head"><div><h1>Settings</h1><p>Your account, the AI, your plan and how exports start.</p></div></div>
+
+      <section class="panel2" aria-labelledby="acc-title">
+        <h2 id="acc-title">Account</h2>
+        <dl class="kv" id="account-kv"></dl>
+        <div><button id="signout" class="btn" type="button">Sign out</button></div>
+      </section>
+
+      <section class="panel2" id="ai" aria-labelledby="ai-title2">
+        <h2 id="ai-title2">AI editing</h2>
+        <p id="ai-pill" class="status-pill"></p>
+        <div id="ai-help"></div>
+        <dl class="kv" id="features-kv"></dl>
+      </section>
+
+      <section class="panel2" id="plan" aria-labelledby="plan-title">
+        <h2 id="plan-title">Plan and usage</h2>
+        <div id="plan-body"></div>
+      </section>
+
+      <section class="panel2" aria-labelledby="exp-title">
+        <h2 id="exp-title">Default export settings</h2>
+        <p>The export window starts with these. You can still change them for any single export.</p>
+        <form id="export-form" class="form-grid">
+          <div class="field"><label for="exp-preset">Made for</label>
+            <select id="exp-preset">
+              <option value="project">Same as the project</option>
+              <option value="youtube">YouTube, 1080p</option>
+              <option value="youtube4k">YouTube, 4K</option>
+              <option value="vertical">Shorts, Reels and TikTok</option>
+              <option value="square">Instagram square</option>
+              <option value="portrait">Instagram portrait</option>
+              <option value="small">Small file for WhatsApp or email</option>
+            </select></div>
+          <div class="field"><label for="exp-quality">Quality</label>
+            <select id="exp-quality"><option value="standard">Standard</option><option value="high">High</option><option value="max">Best</option></select></div>
+          <div class="field"><label for="exp-audio">Sound-only format</label>
+            <select id="exp-audio"><option value="m4a">M4A</option><option value="mp3">MP3</option><option value="wav">WAV</option></select></div>
+        </form>
+        <p id="export-saved" class="saved-msg" role="status"></p>
+      </section>
+    </main>
+  </div>
+</div>
+<script type="module" src="/js/site/settings.js"></script>
+</body>
+</html>

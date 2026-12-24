@@ -1,0 +1,67 @@
+/* Radixyn Cut design system: shared tokens, reset and controls (editor and site pages).
+   A calm, low-glare dark workspace (footage is the brightest thing on screen), one warm accent for actions
+   and the playhead, and colour on the timeline only where it tells you something: blue video, violet
+   pictures, green sound. */
+:root {
+  /* surfaces, darkest to lightest */
+  --s0: #0d0f12;   /* stage behind the preview */
+  --s1: #14171c;   /* app background */
+  --s2: #1a1e24;   /* panels */
+  --s3: #222730;   /* raised: inputs, cards, buttons */
+  --s4: #2b313c;   /* hover */
+  --line: #262b33;
+  --line-strong: #353c47;
+  --text: #e9eaec;
+  --text-2: #a4abb6;
+  --text-3: #707884;
+  --accent: #ff8a3d;
+  --accent-hover: #ff9d5c;
+  --accent-ink: #1d1006;
+  --accent-soft: rgba(255, 138, 61, 0.14);
+  --danger: #f06363;
+  --video: #4a7cc9;  --video-d: #2f5794;
+  --image: #8a66cf;  --image-d: #5f44a0;
+  --audio: #36a883;  --audio-d: #237a5e;
+  --text-clip: #c4588a; --text-clip-d: #8f3a63;
+  --cap-clip: #c39a35;  --cap-clip-d: #8a6b1e;
+  --r-sm: 5px; --r: 8px; --r-lg: 12px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --tl-h: 300px;
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-family: var(--font);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+button, input, select { font: inherit; color: inherit; }
+svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.muted { color: var(--text-2); } .small { font-size: 12px; } .tiny { font-size: 11px; color: var(--text-3); }
+.error { color: var(--danger); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+::selection { background: var(--accent-soft); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--s4); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- buttons ------------------------------------------------------------------------------- */
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-sm);
+  background: var(--s3); border: 1px solid var(--line-strong); cursor: pointer; white-space: nowrap; font-weight: 500;
+  transition: background .12s var(--ease), border-color .12s var(--ease), color .12s; }
+.btn:hover { background: var(--s4); }
+.btn:active { transform: translateY(0.5px); }
+.btn.small { height: 26px; padding: 0 9px; font-size: 12.5px; gap: 5px; }
+.btn.small svg { width: 14px; height: 14px; }
+.btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+.btn.ghost:hover { background: var(--s3); color: var(--text); }
+.btn.danger { color: var(--danger); }
+.btn:disabled, .icon-btn:disabled { opacity: .35; cursor: default; pointer-events: none; }
+.icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-sm); border: 1px solid transparent;
+  background: transparent; cursor: pointer; color: var(--text-2); transition: background .12s, color .12s; }
+.icon-btn:hover { background: var(--s3); color: var(--text); }
+.icon-btn.on { background: var(--accent-soft); color: var(--accent); }
+.icon-btn.small { width: 24px; height: 24px; } .icon-btn.small svg { width: 14px; height: 14px; }
+

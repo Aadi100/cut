@@ -16,8 +16,9 @@ RCUT_OPEN_SERVER=1 uvicorn app.main:app --port 8020
 
 Open http://localhost:8020 in Chrome, Edge, Firefox or Safari. `RCUT_OPEN_SERVER=1` means no sign-in.
 
-The editor also works from any static web host with no Python at all (serve the `web/` folder); then only the
-browser and compatibility exports are offered.
+The editor also works from any static web host with no Python at all (serve the `web/` folder and open
+`/editor.html`); then only the browser and compatibility exports are offered. The home, sign-in and dashboard pages
+need the Python server.
 
 ## 2. On your Radixyn server (Ubuntu, next to the other tools)
 

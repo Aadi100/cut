@@ -14,7 +14,7 @@ import { keyTimes, hasKeys } from './keys.js';
 import { clipBeats } from './smart.js';
 import { timelineBeats } from './smartui.js';
 
-export const HEAD_W = 148;
+export const HEAD_W = 184;
 export const ROW_H = { video: 58, audio: 56 };
 
 /** Seconds between labelled ruler ticks for a zoom level, so labels sit about 90 px apart. */

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Radixyn Cut</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="site" data-page="dashboard">
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="side" aria-label="Sidebar">
+    <a class="logo" href="/app"><img src="/icon.svg" alt="" width="28" height="28"><span>Radixyn <b>Cut</b></span></a>
+    <nav aria-label="App">
+      <a href="/app" data-nav="dashboard" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      <a href="/app#templates" data-nav="templates"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>Templates</a>
+      <a href="/app/settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      <a href="/help" data-nav="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Help</a>
+    </nav>
+    <div id="side-plan" class="side-foot" hidden></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar2">
+      <a class="logo" href="/app"><img src="/icon.svg" alt="" width="28" height="28"><span>Radixyn <b>Cut</b></span></a>
+      <div class="grow"></div>
+      <div id="user-menu" class="user-menu"></div>
+    </header>
+
+    <main id="main" class="page">
+      <div class="page-head">
+        <div><h1>Your projects</h1><p>Pick up where you left off, or start something new.</p></div>
+        <div class="tools">
+          <div class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
+            <label class="sr" for="search">Search your projects</label>
+            <input id="search" type="search" placeholder="Search projects" autocomplete="off">
+          </div>
+          <button id="new-project" class="btn primary md" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New project</button>
+        </div>
+      </div>
+
+      <section class="ai-card" aria-labelledby="ai-title">
+        <div>
+          <h2 id="ai-title">Edit with AI</h2>
+          <p>Describe the edit and Radixyn Cut plans it for you. You review the steps before anything changes.</p>
+          <div id="ai-chips" class="chips" role="group" aria-label="Example requests"></div>
+          <p id="ai-state" class="ai-state"></p>
+        </div>
+        <a id="ai-go" class="btn primary lg" href="/app/editor">Edit with AI</a>
+      </section>
+
+      <section aria-labelledby="proj-title">
+        <div class="sec-title"><h2 id="proj-title">Projects</h2><span id="projects-count"></span></div>
+        <ul id="projects" class="cards"></ul>
+        <div id="projects-empty" hidden></div>
+      </section>
+
+      <section id="templates" aria-labelledby="tpl-title">
+        <div class="sec-title"><h2 id="tpl-title">Start from a template</h2><span>The frame size is set for you</span></div>
+        <div id="tpl-list" class="tpls"></div>
+      </section>
+
+      <section aria-labelledby="ex-title">
+        <div class="sec-title"><h2 id="ex-title">Recent exports</h2><span>On this browser</span></div>
+        <ul id="exports" class="exports"></ul>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="rename-dialog" class="dlg" aria-labelledby="rename-title">
+  <form id="rename-form" method="dialog">
+    <h2 id="rename-title">Rename project</h2>
+    <div class="field"><label for="rename-input">Project name</label><input id="rename-input" maxlength="120" required autocomplete="off"></div>
+    <p id="rename-error" class="err" role="alert"></p>
+    <div class="row"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save name</button></div>
+  </form>
+</dialog>
+
+<dialog id="delete-dialog" class="dlg" aria-labelledby="delete-title">
+  <h2 id="delete-title">Delete this project?</h2>
+  <p>“<strong id="delete-name"></strong>” and its saved versions will be removed from your server. Your original video files are not touched. This cannot be undone.</p>
+  <p id="delete-error" class="err" role="alert"></p>
+  <div class="row"><button class="btn ghost" type="button" data-close>Keep it</button><button id="delete-confirm" class="btn warn" type="button">Delete project</button></div>
+</dialog>
+
+<script type="module" src="/js/site/dashboard.js"></script>
+</body>
+</html>

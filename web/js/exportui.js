@@ -1,4 +1,5 @@
 // The export dialog: a video (with presets for each site), a GIF, the sound alone, or a still image.
+import { recordExport } from './recent.js';
 import {
   browserCaps, ENGINES, pickEngine, QUALITIES, runExport, Cancelled, EXPORT_PRESETS, STILL_PRESETS, frameLayout,
   shapeDiffers, exportStill, GIF_MAX_SECONDS, gifSize,
@@ -50,7 +51,7 @@ export async function openExport(app) {
   caps.server = Boolean(app.serverInfo && app.serverInfo.render && (app.user || app.serverInfo.open));
   const serverOnly = app.project.clips.some((c) => needsServer(app.project.media[c.mediaId]));
   if (serverOnly) { caps.browser = false; caps.webcodecs = false; caps.wasm = false; }
-  const prefs = { kind: 'video', preset: 'project', fit: 'fit', stillPreset: 'youtube', audio: 'm4a', gifWidth: 480, gifFps: 12, ...loadPrefs() };
+  const prefs = { kind: 'video', preset: 'project', fit: 'fit', stillPreset: 'youtube', audio: 'm4a', quality: 'high', gifWidth: 480, gifFps: 12, ...loadPrefs() };
   const st = { ...prefs, caps, serverOnly };
   app._exportState = st;
 
@@ -60,7 +61,7 @@ export async function openExport(app) {
   };
   fill($('#ex-preset'), Object.entries(EXPORT_PRESETS).map(([k, v]) => [k, v.label]), st.preset);
   fill($('#ex-still-preset'), Object.entries(STILL_PRESETS).map(([k, v]) => [k, v.label]), st.stillPreset);
-  fill($('#ex-quality'), Object.entries(QUALITIES), 'high');
+  fill($('#ex-quality'), Object.entries(QUALITIES), st.quality);
   const h = settings.height;
   const heights = [h, 2160, 1440, 1080, 720, 480].filter((x, i, a) => x <= h && a.indexOf(x) === i);
   fill($('#ex-size'), heights.map((x) => [x, x === h ? `Full (${settings.width}×${h})` : `${x}p`]));
@@ -124,7 +125,7 @@ function syncDialog(app) {
   $('#ex-format').textContent = KIND_LINES[st.kind];
   $('#ex-start').textContent = { video: 'Export video', gif: 'Make GIF', audio: 'Export sound', still: 'Save picture' }[st.kind];
   $('#ex-start').disabled = (st.kind === 'gif' && dur > GIF_MAX_SECONDS) || (st.kind !== 'still' && !Object.values(can).some(Boolean));
-  savePrefs({ kind: st.kind, preset: st.preset, fit: st.fit, stillPreset: st.stillPreset, audio: st.audio, gifWidth: st.gifWidth, gifFps: st.gifFps });
+  savePrefs({ kind: st.kind, preset: st.preset, fit: st.fit, stillPreset: st.stillPreset, audio: st.audio, quality: $('#ex-quality').value, gifWidth: st.gifWidth, gifFps: st.gifFps });
 }
 
 /** The output frame a video or still preset asks for, or null for the project's own shape. */
@@ -182,6 +183,7 @@ async function runFromDialog(app) {
     $('#ex-result-text').textContent = `Done in ${secs} s (${size}${st.kind === 'still' ? '' : `, ${ENGINES[engine].toLowerCase()}`}).`;
     $('#ex-result').hidden = false;
     $('#ex-progress').hidden = true;
+    recordExport({ file: `${name}.${ext}`, project: app.project.name, projectId: app.project.id, kind: st.kind, size: blob.size });
     a.click();
     app.commit('Export');
   } catch (e) {

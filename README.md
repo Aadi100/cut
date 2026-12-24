@@ -10,6 +10,32 @@ their code, look or names.
 
 ## What works now
 
+### Version 0.24: a complete web app, not one page
+
+The server now serves real pages with their own addresses, all in one dark, orange-accent design
+(`web/css/base.css` holds the shared tokens, buttons and focus styles):
+
+| Address | Page |
+|---|---|
+| `/` | Home: what it does, a picture of the editor, the AI features, pricing (Free, Pro, Max), "Start editing" and "Sign in" |
+| `/signin`, `/signup` | One form, two modes, errors shown inline. Goes straight on when the server has sign-in turned off |
+| `/app` | Dashboard: your projects as cards (thumbnail, length, last edit), search, New project, Rename, Delete (with a confirm), templates (YouTube 16:9, Shorts 9:16, Square 1:1), recent exports, and an "Edit with AI" card |
+| `/app/editor?project=<id>` | The editor. Opens that project; the Project menu has "Back to dashboard". Extra options: `template=youtube|shorts|square`, `ask=1` (focus the Ask bar), `say=<text>` (pre-fill it) |
+| `/app/settings` | Account, AI status ("AI connected", or how to add `DEEPSEEK_API_KEY` to the server's `.env`; the page never asks for the key), plan and usage, default export settings |
+| `/help` | How AI editing works and the keyboard shortcuts |
+| anything else | A friendly 404 page |
+
+Also new: an **AI** button in the editor's top bar (or press `/`) that jumps to the Ask bar, example requests
+next to "Choose files" on an empty editor, and a fix for the preview growing over the Ask bar and the play
+controls on laptop-size screens (the preview now shrinks to fit at 1280x620 and up). The editor needs a screen
+at least 1280 pixels wide and shows a polite message below that; the home page, sign-in and dashboard work on a
+phone. `/docs`, `/redoc` and `/openapi.json` are switched off, and `web/tests`, `package.json` and
+`node_modules` are never served. Every `/api` route is unchanged.
+
+Tests for this: `tests/test_pages.py` (every route, 404, no public docs), `web/tests/site.test.mjs` (dashboard
+list and sign-in form in jsdom, `npm run test:ui`) and `web/tests/layout.test.mjs` (the editor at laptop sizes in a
+real Chrome or Edge through puppeteer-core, `npm run test:layout`; skips when no browser is found).
+
 ### Round 23: cut filler words without AI, outros, a live step list
 
 - **Cut filler words:** select a talking clip, and the smart tools card counts the "um", "uh", "er", "you know",
@@ -366,7 +392,11 @@ nothing to pay. Each one makes ordinary edits that you can see on the timeline a
 ## How it is built
 
 ```
-web/                 the editor (plain HTML, CSS and JavaScript modules; no build step)
+web/                 the web app (plain HTML, CSS and JavaScript modules; no build step)
+  index.html         home page         auth.html (sign in, sign up)    dashboard.html   settings.html
+  help.html          help page         404.html                        editor.html (the editor itself)
+  css/base.css       shared tokens, reset, buttons; css/site.css styles every page except the editor
+  js/site/           the pages' scripts: shell (session, user menu), dashboard, auth, settings, help
   js/model.js        project data and every timeline edit (pure functions)
   js/compose.js      the frame painter: what any moment looks like (shared by preview and all exports)
   js/player.js       preview playback on a canvas
@@ -396,9 +426,9 @@ app/                 the optional server (FastAPI)
   jobs.py            render queue in MongoDB, one render at a time
   service.py         uploads, saved projects, renders, plan limits, clean-up
   accounts.py        shared Radixyn login, API keys, usage (same file as the other Radixyn tools)
-  main.py            HTTP API; also serves the editor
+  main.py            HTTP API; also serves the pages and the editor
 tests/               server tests (pytest), including a real ffmpeg render checked pixel by pixel
-web/tests/           editor tests (node --test), including a whole-screen test in jsdom
+web/tests/           editor and page tests (node --test): jsdom screens, and layout in a real browser
 scripts/             smoke_test.py (whole server), fetch_ffmpeg_wasm.sh (optional compatibility mode)
 deploy/              systemd service and Caddy config
 ```

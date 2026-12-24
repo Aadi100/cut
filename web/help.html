@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Help · Radixyn Cut</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="site" data-page="help">
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="side" aria-label="Sidebar">
+    <a class="logo" href="/app"><img src="/icon.svg" alt="" width="28" height="28"><span>Radixyn <b>Cut</b></span></a>
+    <nav aria-label="App">
+      <a href="/app" data-nav="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      <a href="/app#templates" data-nav="templates"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>Templates</a>
+      <a href="/app/settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      <a href="/help" data-nav="help" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Help</a>
+    </nav>
+    <div id="side-plan" class="side-foot" hidden></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar2">
+      <a class="logo" href="/app"><img src="/icon.svg" alt="" width="28" height="28"><span>Radixyn <b>Cut</b></span></a>
+      <div class="grow"></div>
+      <div id="user-menu" class="user-menu"></div>
+    </header>
+
+    <main id="main" class="page">
+      <div class="page-head"><div><h1>Help</h1><p>How AI editing works, and the keyboard shortcuts.</p></div></div>
+
+      <section class="panel2 prose" aria-labelledby="ai-how">
+        <h2 id="ai-how">How AI editing works</h2>
+        <ol>
+          <li><strong>Open a project</strong> and add some video. Press <kbd>/</kbd> or the <strong>AI</strong> button at the top to jump to the Ask bar under the preview.</li>
+          <li><strong>Type or say a request.</strong> Press the mic to speak in English or Urdu. Try “cut the pauses and the ums”, “add captions”, or “make a 30 second vertical short of the best part”.</li>
+          <li><strong>Read the plan.</strong> The editor lists each step in plain words. Tick or untick steps, or click a time to jump to that moment.</li>
+          <li><strong>Apply.</strong> All the ticked steps happen together and count as one undo (<kbd>Ctrl</kbd><kbd>Z</kbd>).</li>
+          <li><strong>Follow up.</strong> Say “shorter” or “less music” and the AI builds on your last request.</li>
+        </ol>
+        <p>The AI sees a written summary of your timeline (clip names, lengths, caption text), never your video files. If the Ask bar says AI is not connected, see <a href="/app/settings#ai">Settings</a>.</p>
+        <h2>Good to know</h2>
+        <ul>
+          <li>Your project saves to your account a few seconds after each change, and the last 30 saves are kept.</li>
+          <li>Files stay in your browser. Open a project on another computer and re-import the same files, or upload them from the Projects window.</li>
+          <li>Browser exports are free and unlimited. Server exports use your plan’s render minutes.</li>
+          <li>The editor needs a screen at least 1280 pixels wide.</li>
+        </ul>
+      </section>
+
+      <section class="panel2" aria-labelledby="keys-title">
+        <h2 id="keys-title">Keyboard shortcuts</h2>
+        <table class="keys2">
+          <tbody>
+            <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
+            <tr><td><kbd>/</kbd></td><td>Jump to the Ask bar</td></tr>
+            <tr><td><kbd>S</kbd></td><td>Split at the playhead</td></tr>
+            <tr><td><kbd>C</kbd> <kbd>V</kbd></td><td>Cut tool, select tool</td></tr>
+            <tr><td><kbd>B</kbd> <kbd>E</kbd> <kbd>Y</kbd> <kbd>U</kbd></td><td>Ripple trim, roll, slip, slide</td></tr>
+            <tr><td><kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></td><td>Play backwards, stop, play forwards</td></tr>
+            <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>One frame back or forward (Shift for one second)</td></tr>
+            <tr><td><kbd>M</kbd></td><td>Add a marker</td></tr>
+            <tr><td><kbd>Delete</kbd></td><td>Delete the selected clips</td></tr>
+            <tr><td><kbd>Shift</kbd><kbd>Delete</kbd></td><td>Delete and close the gap</td></tr>
+            <tr><td><kbd>Ctrl</kbd><kbd>D</kbd></td><td>Duplicate the selected clip</td></tr>
+            <tr><td><kbd>Ctrl</kbd><kbd>Z</kbd> <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Z</kbd></td><td>Undo, redo</td></tr>
+            <tr><td><kbd>+</kbd> <kbd>-</kbd> <kbd>\</kbd></td><td>Zoom the timeline in, out, to fit</td></tr>
+            <tr><td><kbd>N</kbd></td><td>Snapping on or off</td></tr>
+            <tr><td><kbd>T</kbd></td><td>Add a title at the playhead</td></tr>
+            <tr><td><kbd>R</kbd></td><td>Record a voiceover</td></tr>
+            <tr><td><kbd>Ctrl</kbd><kbd>E</kbd></td><td>Export</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</div>
+<script type="module" src="/js/site/help.js"></script>
+</body>
+</html>
