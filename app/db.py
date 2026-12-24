@@ -1,62 +1,105 @@
-"""Small SQLite helper. WAL mode so the web server and the workers can share one file."""
+"""Small MongoDB helper (pymongo). Rows are plain dicts; MongoDB's own `_id` is never shown to callers.
+
+Point it at a local server or at MongoDB Atlas just by changing the connection string (RCUT_MONGO_URI).
+"""
 from __future__ import annotations
 
 import json
-import sqlite3
-import threading
 import time
-from typing import Any, Iterable
+from typing import Any
+
+from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
+from pymongo.errors import DuplicateKeyError  # noqa: F401 - re-exported for callers
+
+ASC, DESC = ASCENDING, DESCENDING
 
 
 class DB:
-    def __init__(self, path: str, schema: str):
-        self.path = path
-        self._local = threading.local()
-        self._write_lock = threading.Lock()
-        with self._conn() as c:
-            c.executescript(schema)
+    def __init__(self, uri: str, name: str, indexes: dict[str, list[tuple[list[tuple[str, int]], bool]]] | None = None):
+        self.uri, self.name = uri, name
+        self.client = MongoClient(uri, serverSelectionTimeoutMS=8000, appname="radixyn-cut")
+        self.d = self.client[name]
+        self.client.admin.command("ping")           # fail early with a clear error if the server is unreachable
+        for coll, specs in (indexes or {}).items():
+            for keys, unique in specs:
+                self.d[coll].create_index(keys, unique=unique)
 
-    def _conn(self) -> sqlite3.Connection:
-        c = getattr(self._local, "c", None)
-        if c is None:
-            c = sqlite3.connect(self.path, timeout=30, isolation_level=None, check_same_thread=False)
-            c.row_factory = sqlite3.Row
-            c.execute("PRAGMA journal_mode=WAL")
-            c.execute("PRAGMA busy_timeout=30000")
-            c.execute("PRAGMA foreign_keys=ON")
-            self._local.c = c
-        return c
+    # ---- helpers ---------------------------------------------------------------------
+    @staticmethod
+    def _clean(doc: dict | None) -> dict | None:
+        if doc is not None:
+            doc.pop("_id", None)
+        return doc
 
-    def ensure_column(self, table: str, col: str, decl: str) -> None:
-        """Small migration helper: add a column to an existing database if it's missing."""
-        cols = {r["name"] for r in self.all(f"PRAGMA table_info({table})")}
-        if col not in cols:
-            self.run(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+    @staticmethod
+    def _proj(fields: list[str] | None) -> dict | None:
+        if not fields:
+            return {"_id": 0}
+        return {"_id": 0, **{f: 1 for f in fields}}
 
-    def run(self, sql: str, args: Iterable[Any] = ()) -> int:
-        with self._write_lock:
-            cur = self._conn().execute(sql, tuple(args))
-            return cur.lastrowid if cur.lastrowid else cur.rowcount
+    def next_id(self, seq: str) -> int:
+        """Auto-increment integer ids (users, API keys): atomic, safe across processes."""
+        r = self.d["counters"].find_one_and_update({"_id": seq}, {"$inc": {"seq": 1}}, upsert=True,
+                                                   return_document=ReturnDocument.AFTER)
+        return int(r["seq"])
 
-    def all(self, sql: str, args: Iterable[Any] = ()) -> list[dict]:
-        return [dict(r) for r in self._conn().execute(sql, tuple(args)).fetchall()]
+    # ---- reads -----------------------------------------------------------------------
+    def one(self, coll: str, flt: dict | None = None, sort: list | None = None, fields: list[str] | None = None) -> dict | None:
+        cur = self.d[coll].find(flt or {}, self._proj(fields), sort=sort or None, limit=1)
+        return next(iter(cur), None)
 
-    def one(self, sql: str, args: Iterable[Any] = ()) -> dict | None:
-        r = self._conn().execute(sql, tuple(args)).fetchone()
-        return dict(r) if r else None
+    def all(self, coll: str, flt: dict | None = None, sort: list | None = None, limit: int = 0,
+            fields: list[str] | None = None) -> list[dict]:
+        return list(self.d[coll].find(flt or {}, self._proj(fields), sort=sort or None, limit=limit))
 
-    def tx(self, fn):
-        """Run fn(conn) inside one write transaction."""
-        with self._write_lock:
-            c = self._conn()
-            c.execute("BEGIN IMMEDIATE")
-            try:
-                out = fn(c)
-                c.execute("COMMIT")
-                return out
-            except Exception:
-                c.execute("ROLLBACK")
-                raise
+    def count(self, coll: str, flt: dict | None = None) -> int:
+        return self.d[coll].count_documents(flt or {})
+
+    # ---- writes ----------------------------------------------------------------------
+    def insert(self, coll: str, doc: dict) -> None:
+        self.d[coll].insert_one(dict(doc))
+
+    def update(self, coll: str, flt: dict, set: dict | None = None, inc: dict | None = None, many: bool = False) -> int:
+        """Update the first (or, with many=True, every) match. Returns how many matched."""
+        ops: dict[str, Any] = {}
+        if set:
+            ops["$set"] = set
+        if inc:
+            ops["$inc"] = inc
+        if not ops:
+            return 0
+        fn = self.d[coll].update_many if many else self.d[coll].update_one
+        return fn(flt, ops).matched_count
+
+    def upsert(self, coll: str, flt: dict, set: dict | None = None, inc: dict | None = None,
+               on_insert: dict | None = None) -> None:
+        ops: dict[str, Any] = {}
+        if set:
+            ops["$set"] = set
+        if inc:
+            ops["$inc"] = inc
+        if on_insert:
+            ops["$setOnInsert"] = on_insert
+        self.d[coll].update_one(flt, ops, upsert=True)
+
+    def replace(self, coll: str, flt: dict, doc: dict) -> None:
+        self.d[coll].replace_one(flt, dict(doc), upsert=True)
+
+    def claim(self, coll: str, flt: dict, sort: list, set: dict) -> dict | None:
+        """Atomically take the first matching row and update it (so two workers never take the same job)."""
+        r = self.d[coll].find_one_and_update(flt, {"$set": set}, sort=sort, projection={"_id": 0},
+                                             return_document=ReturnDocument.AFTER)
+        return r
+
+    def delete(self, coll: str, flt: dict, many: bool = True) -> int:
+        fn = self.d[coll].delete_many if many else self.d[coll].delete_one
+        return fn(flt).deleted_count
+
+    def drop(self) -> None:
+        self.client.drop_database(self.name)
+
+    def close(self) -> None:
+        self.client.close()
 
 
 def now() -> float:
@@ -67,57 +110,19 @@ def dumps(x: Any) -> str:
     return json.dumps(x, ensure_ascii=False)
 
 
-ACCOUNTS_SCHEMA = """
-CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, name TEXT DEFAULT '',
-  plan TEXT NOT NULL DEFAULT 'free', plan_until REAL, plan_source TEXT DEFAULT '', billing_ref TEXT DEFAULT '',
-  token_version INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL
-);
-CREATE TABLE IF NOT EXISTS api_keys (
-  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  key_hash TEXT UNIQUE NOT NULL, prefix TEXT NOT NULL, name TEXT DEFAULT '', created REAL NOT NULL,
-  last_used REAL, revoked INTEGER NOT NULL DEFAULT 0
-);
-CREATE TABLE IF NOT EXISTS usage (
-  user_id INTEGER NOT NULL, tool TEXT NOT NULL, period TEXT NOT NULL, metric TEXT NOT NULL,
-  amount REAL NOT NULL DEFAULT 0, PRIMARY KEY (user_id, tool, period, metric)
-);
-CREATE TABLE IF NOT EXISTS billing_events (
-  id INTEGER PRIMARY KEY, source TEXT NOT NULL, event_id TEXT NOT NULL, kind TEXT, email TEXT,
-  payload TEXT, created REAL NOT NULL, UNIQUE (source, event_id)
-);
-"""
+# (keys, unique) per collection
+ACCOUNTS_INDEXES = {
+    "users": [([("id", ASC)], True), ([("email", ASC)], True), ([("email_canon", ASC)], True)],
+    "api_keys": [([("id", ASC)], True), ([("key_hash", ASC)], True), ([("user_id", ASC)], False)],
+    "usage": [([("user_id", ASC), ("tool", ASC), ("period", ASC), ("metric", ASC)], True)],
+    "billing_events": [([("source", ASC), ("event_id", ASC)], True), ([("email", ASC)], False)],
+}
 
-APP_SCHEMA = """
-CREATE TABLE IF NOT EXISTS media (
-  id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, ext TEXT,
-  size INTEGER, path TEXT NOT NULL, duration REAL, width INTEGER, height INTEGER, has_audio INTEGER DEFAULT 0,
-  sha256 TEXT, created REAL NOT NULL, last_used REAL NOT NULL
-);
-CREATE INDEX IF NOT EXISTS media_user ON media(user_id, created);
-CREATE TABLE IF NOT EXISTS projects (
-  id TEXT NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, data TEXT NOT NULL,
-  created REAL NOT NULL, updated REAL NOT NULL, PRIMARY KEY (user_id, id)
-);
-CREATE TABLE IF NOT EXISTS renders (
-  id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'queued', progress REAL DEFAULT 0,
-  message TEXT DEFAULT '', params TEXT NOT NULL, out_path TEXT, duration REAL, priority INTEGER NOT NULL DEFAULT 0,
-  created REAL NOT NULL, started REAL, finished REAL
-);
-CREATE INDEX IF NOT EXISTS renders_queue ON renders(status, priority, created);
-CREATE TABLE IF NOT EXISTS transcripts (
-  id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, media_id TEXT NOT NULL, sha256 TEXT, language TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'queued', progress REAL DEFAULT 0, message TEXT DEFAULT '', result TEXT,
-  minutes REAL DEFAULT 0, created REAL NOT NULL, finished REAL
-);
-CREATE INDEX IF NOT EXISTS transcripts_queue ON transcripts(status, created);
-CREATE TABLE IF NOT EXISTS proxies (
-  media_id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'queued', progress REAL DEFAULT 0,
-  message TEXT DEFAULT '', path TEXT, width INTEGER, height INTEGER, created REAL NOT NULL, finished REAL
-);
-CREATE INDEX IF NOT EXISTS proxies_queue ON proxies(status, created);
-CREATE TABLE IF NOT EXISTS project_versions (
-  user_id INTEGER NOT NULL, project_id TEXT NOT NULL, rev INTEGER NOT NULL, name TEXT NOT NULL, data TEXT NOT NULL,
-  created REAL NOT NULL, PRIMARY KEY (user_id, project_id, rev)
-);
-"""
+APP_INDEXES = {
+    "media": [([("id", ASC)], True), ([("user_id", ASC), ("created", ASC)], False), ([("user_id", ASC), ("sha256", ASC)], False)],
+    "projects": [([("user_id", ASC), ("id", ASC)], True)],
+    "renders": [([("id", ASC)], True), ([("status", ASC), ("priority", DESC), ("created", ASC)], False)],
+    "transcripts": [([("id", ASC)], True), ([("status", ASC), ("created", ASC)], False)],
+    "proxies": [([("media_id", ASC)], True), ([("status", ASC), ("created", ASC)], False)],
+    "project_versions": [([("user_id", ASC), ("project_id", ASC), ("rev", ASC)], True)],
+}

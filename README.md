@@ -393,7 +393,7 @@ web/                 the editor (plain HTML, CSS and JavaScript modules; no buil
 app/                 the optional server (FastAPI)
   render.py          project JSON -> one ffmpeg command, following the same rules as compose.js
   asr.py             speech to text for captions: Whisper on the CPU (free), Gemini (cloud) or a test engine
-  jobs.py            render queue in SQLite, one render at a time
+  jobs.py            render queue in MongoDB, one render at a time
   service.py         uploads, saved projects, renders, plan limits, clean-up
   accounts.py        shared Radixyn login, API keys, usage (same file as the other Radixyn tools)
   main.py            HTTP API; also serves the editor

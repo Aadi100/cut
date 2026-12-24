@@ -77,7 +77,7 @@ def test_caption_limit(client, monkeypatch):
     svc, c = client
     h = signup(c)
     m = upload(c, h, "song.mp3")   # 30 s
-    svc.db.run("UPDATE media SET duration=? WHERE id=?", (60 * 31, m["id"]))   # longer than the free 30 minutes
+    svc.db.update("media", {"id": m["id"]}, set={"duration": 60 * 31})   # longer than the free 30 minutes
     r = c.post("/api/transcribe", headers=h, json={"media_id": m["id"]})
     assert r.status_code == 402 and "caption" in r.json()["error"].lower()
 

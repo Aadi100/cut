@@ -31,7 +31,7 @@ def fake_runner(calls):
 def env(tmp_path, monkeypatch):
     monkeypatch.setenv("RCUT_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("RCUT_ENV_FILE", str(tmp_path / "none.env"))
-    for k in ("RCUT_OPEN_SERVER", "RADIXYN_ACCOUNTS_DB", "RADIXYN_SECRET"):
+    for k in ("RCUT_OPEN_SERVER", "RADIXYN_SECRET"):
         monkeypatch.delenv(k, raising=False)
     calls = []
 
@@ -191,8 +191,8 @@ def test_cleanup_removes_old_renders(env):
     a = upload(c, h, "song.mp3", b"q" * 10)
     rid = c.post("/api/renders", headers=h, json={"project": project(), "media": {"L1": v["id"], "L2": a["id"]}}).json()["id"]
     svc.q.run_once()
-    svc.db.run("UPDATE renders SET finished = finished - 999999 WHERE id=?", (rid,))
-    svc.db.run("UPDATE media SET last_used = last_used - 99999999")
+    svc.db.update("renders", {"id": rid}, inc={"finished": -999999})
+    svc.db.update("media", {}, inc={"last_used": -99999999}, many=True)
     gone = svc.cleanup()
     assert gone == {"renders": 1, "media": 2}
 

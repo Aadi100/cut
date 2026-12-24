@@ -4,7 +4,8 @@ The editor is a set of static files plus an optional Python server. Three ways t
 
 ## 1. Try it on your own computer (2 minutes)
 
-Needs Python 3.10+ (and ffmpeg if you want server exports).
+Needs Python 3.10+, a MongoDB server (local, default `mongodb://localhost:27017`) and ffmpeg if you want server exports.
+To use MongoDB Atlas instead, set `RCUT_MONGO_URI` to your `mongodb+srv://...` string (and optionally `RCUT_MONGO_DB`).
 
 ```bash
 unzip radixyn-cut.zip && cd video-editor
@@ -35,7 +36,7 @@ Add the block in `deploy/Caddyfile` to your Caddyfile (it allows 4 GB uploads) a
 DNS record such as `cut.radixyn.com` at the server.
 
 To share sign-in and plans with Radixyn Notes and the other tools, give every tool the same
-`RADIXYN_ACCOUNTS_DB`, `RADIXYN_SECRET` and `RADIXYN_COOKIE_DOMAIN=.radixyn.com`. Billing webhooks stay on
+`RADIXYN_MONGO_URI`, `RADIXYN_ACCOUNTS_DB` (a MongoDB database name), `RADIXYN_SECRET` and `RADIXYN_COOKIE_DOMAIN=.radixyn.com`. Billing webhooks stay on
 the tool that already receives them; this one only reads the plan.
 
 **CPU and memory:** in testing here, a 5.5-second 720p server render took about 2 seconds; time it on your

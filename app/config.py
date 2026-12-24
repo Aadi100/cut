@@ -35,6 +35,13 @@ def _shared(name: str, default: str = "") -> str:
 @dataclass
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(_env("DATA_DIR", "./data")).resolve())
+    # MongoDB: a local server by default; paste a mongodb+srv:// string from Atlas to move to the cloud.
+    mongo_uri: str = field(default_factory=lambda: _env("MONGO_URI", "") or os.environ.get("MONGODB_URI", "")
+                           or "mongodb://localhost:27017")
+    mongo_db: str = field(default_factory=lambda: _env("MONGO_DB", "radixyn_cut"))
+    # Accounts can live in a shared database (same login and plan across Radixyn tools); by default they sit
+    # next to the editor's own data.
+    accounts_mongo_uri: str = field(default_factory=lambda: _shared("MONGO_URI", ""))
     accounts_db: str = field(default_factory=lambda: _shared("ACCOUNTS_DB", ""))
     secret_key: str = field(default_factory=lambda: _shared("SECRET", ""))
     cookie_domain: str = field(default_factory=lambda: _shared("COOKIE_DOMAIN", ""))   # e.g. .radixyn.com
@@ -75,10 +82,12 @@ class Settings:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         for sub in ("media", "renders", "tmp"):
             (self.data_dir / sub).mkdir(exist_ok=True)
+        if not self.accounts_mongo_uri:
+            self.accounts_mongo_uri = self.mongo_uri
         if not self.accounts_db:
-            self.accounts_db = str(self.data_dir / "accounts.db")
+            self.accounts_db = self.mongo_db
         if not self.secret_key:
-            p = Path(self.accounts_db).resolve().parent / "radixyn-secret.key"
+            p = self.data_dir / "radixyn-secret.key"
             if p.exists():
                 self.secret_key = p.read_text().strip()
             else:

@@ -15,7 +15,7 @@ from typing import BinaryIO, Callable
 from .accounts import Accounts, LimitError
 from .asr import ASRError, make_asr
 from .config import Settings, load_dotenv
-from .db import APP_SCHEMA, DB, now
+from .db import ACCOUNTS_INDEXES, APP_INDEXES, DB, now
 from .jobs import RenderFailed, RenderQueue, ffmpeg_runner
 from .media import ProbeError, ext_of, parse_probe, run_ffprobe
 from .plans import TOOL, limits
@@ -57,8 +57,15 @@ class Service:
                  autostart: bool = True, asr=None, audio_extractor: Callable[[str, str], None] | None = None):
         load_dotenv()
         self.s = s or Settings()
-        self.db = DB(str(self.s.data_dir / "editor.db"), APP_SCHEMA)
-        self.acc = Accounts(self.s.accounts_db, self.s.secret_key, self.s.admins)
+        self.db = DB(self.s.mongo_uri, self.s.mongo_db, APP_INDEXES)
+        if (self.s.accounts_mongo_uri, self.s.accounts_db) == (self.s.mongo_uri, self.s.mongo_db):
+            acc_db = self.db            # one database holds both; accounts get their own indexes
+            for coll, specs in ACCOUNTS_INDEXES.items():
+                for keys, unique in specs:
+                    acc_db.d[coll].create_index(keys, unique=unique)
+        else:
+            acc_db = DB(self.s.accounts_mongo_uri, self.s.accounts_db, ACCOUNTS_INDEXES)
+        self.acc = Accounts(acc_db, self.s.secret_key, self.s.admins)
         self.prober = prober or (lambda path: run_ffprobe(self.s.ffprobe, path))
         self.q = RenderQueue(self.db, runner or ffmpeg_runner, timeout=self.s.render_timeout,
                              on_done=self._render_done, autostart=autostart)
@@ -68,14 +75,11 @@ class Service:
         self.extract_audio = audio_extractor or self._ffmpeg_audio
         self._asr_wake = threading.Event()
         self._asr_stop = threading.Event()
-        self.db.run("UPDATE transcripts SET status='queued', progress=0 WHERE status='running'")
-        self.db.run("UPDATE proxies SET status='queued', progress=0 WHERE status='running'")
+        self.db.update("transcripts", {"status": "running"}, set={"status": "queued", "progress": 0}, many=True)
+        self.db.update("proxies", {"status": "running"}, set={"status": "queued", "progress": 0}, many=True)
         self.proxy_runner = runner or ffmpeg_runner
         self.planner = Planner(self.s)
         self._ai_calls: dict[int, list[float]] = {}
-        self.db.ensure_column("projects", "rev", "INTEGER NOT NULL DEFAULT 0")
-        self.db.ensure_column("projects", "thumb", "TEXT")
-        self.db.ensure_column("projects", "info", "TEXT")
         self._proxy_wake = threading.Event()
         if autostart:
             threading.Thread(target=self._asr_loop, name="captions", daemon=True).start()
@@ -118,21 +122,21 @@ class Service:
             path.unlink(missing_ok=True)
             raise UserError("The file is empty")
         digest = h.hexdigest()
-        same = self.db.one("SELECT * FROM media WHERE user_id=? AND sha256=?", (u["id"], digest))
+        same = self.db.one("media", {"user_id": u["id"], "sha256": digest})
         if same and os.path.exists(same["path"]):
             path.unlink(missing_ok=True)
-            self.db.run("UPDATE media SET last_used=? WHERE id=?", (now(), same["id"]))
+            self.db.update("media", {"id": same["id"]}, set={"last_used": now()})
             return self._media_out(same)
         try:
             info = parse_probe(self.prober(str(path)), name)
         except ProbeError as e:
             path.unlink(missing_ok=True)
             raise UserError(str(e)) from e
-        self.db.run("INSERT INTO media (id, user_id, name, kind, ext, size, path, duration, width, height, has_audio, "
-                    "sha256, created, last_used) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (mid, u["id"], name, info["kind"], ext, size, str(path), info["duration"], info["width"],
-                     info["height"], int(info["has_audio"]), digest, now(), now()))
-        return self._media_out(self.db.one("SELECT * FROM media WHERE id=?", (mid,)))
+        self.db.insert("media", {"id": mid, "user_id": u["id"], "name": name, "kind": info["kind"], "ext": ext,
+                                 "size": size, "path": str(path), "duration": info["duration"], "width": info["width"],
+                                 "height": info["height"], "has_audio": int(info["has_audio"]), "sha256": digest,
+                                 "created": now(), "last_used": now()})
+        return self._media_out(self.db.one("media", {"id": mid}))
 
     @staticmethod
     def _media_out(m: dict) -> dict:
@@ -140,7 +144,7 @@ class Service:
                 "width": m["width"], "height": m["height"], "has_audio": bool(m["has_audio"])}
 
     def media(self, u: dict, mid: str) -> dict:
-        m = self.db.one("SELECT * FROM media WHERE id=? AND user_id=?", (mid, u["id"]))
+        m = self.db.one("media", {"id": mid, "user_id": u["id"]})
         if not m or not os.path.exists(m["path"]):
             raise UserError("Media not found", 404)
         return m
@@ -149,13 +153,13 @@ class Service:
         m = self.media(u, mid)
         Path(m["path"]).unlink(missing_ok=True)
         self._drop_proxy(mid)
-        self.db.run("DELETE FROM media WHERE id=?", (mid,))
+        self.db.delete("media", {"id": mid})
 
     def _drop_proxy(self, mid: str) -> None:
-        r = self.db.one("SELECT path FROM proxies WHERE media_id=?", (mid,))
+        r = self.db.one("proxies", {"media_id": mid}, fields=["path"])
         if r and r["path"]:
             Path(r["path"]).unlink(missing_ok=True)
-        self.db.run("DELETE FROM proxies WHERE media_id=?", (mid,))
+        self.db.delete("proxies", {"media_id": mid})
 
     # ---- projects ----------------------------------------------------------------------------
     KEEP_VERSIONS = 30
@@ -173,24 +177,27 @@ class Service:
         if thumb is not None and (not isinstance(thumb, str) or not thumb.startswith("data:image/jpeg;base64,") or len(thumb) > 80_000):
             thumb = None
         name = str(project.get("name") or "Untitled project")[:120]
-        cur = self.db.one("SELECT rev, data FROM projects WHERE user_id=? AND id=?", (u["id"], pid))
+        cur = self.db.one("projects", {"user_id": u["id"], "id": pid}, fields=["rev", "data"])
         if cur and not force and rev is not None and int(rev) != cur["rev"]:
             raise UserError(f"This project was saved from another computer or tab since you opened it (version {cur['rev']})", 409)
         info = json.dumps(project_info(project))
         if cur and cur["data"] == raw:
             if thumb:
-                self.db.run("UPDATE projects SET thumb=? WHERE user_id=? AND id=?", (thumb, u["id"], pid))
+                self.db.update("projects", {"user_id": u["id"], "id": pid}, set={"thumb": thumb})
             return {"id": pid, "name": name, "rev": cur["rev"], "updated": now(), "changed": False}
         new_rev = (cur["rev"] if cur else 0) + 1
         t = now()
-        self.db.run("INSERT INTO projects (id, user_id, name, data, created, updated, rev, thumb, info) VALUES (?,?,?,?,?,?,?,?,?) "
-                    "ON CONFLICT(user_id, id) DO UPDATE SET name=excluded.name, data=excluded.data, updated=excluded.updated, "
-                    "rev=excluded.rev, thumb=COALESCE(excluded.thumb, projects.thumb), info=excluded.info",
-                    (pid, u["id"], name, raw, t, t, new_rev, thumb, info))
-        self.db.run("INSERT INTO project_versions (user_id, project_id, rev, name, data, created) VALUES (?,?,?,?,?,?)",
-                    (u["id"], pid, new_rev, name, raw, t))
-        self.db.run("DELETE FROM project_versions WHERE user_id=? AND project_id=? AND rev <= ?",
-                    (u["id"], pid, new_rev - self.KEEP_VERSIONS))
+        fields = {"name": name, "data": raw, "updated": t, "rev": new_rev, "info": info}
+        first = {"id": pid, "user_id": u["id"], "created": t}
+        if thumb:                       # a save without a new thumbnail keeps the old one
+            fields["thumb"] = thumb
+        else:
+            first["thumb"] = None
+        self.db.upsert("projects", {"user_id": u["id"], "id": pid}, set=fields, on_insert=first)
+        self.db.insert("project_versions", {"user_id": u["id"], "project_id": pid, "rev": new_rev, "name": name,
+                                            "data": raw, "created": t})
+        self.db.delete("project_versions", {"user_id": u["id"], "project_id": pid,
+                                            "rev": {"$lte": new_rev - self.KEEP_VERSIONS}})
         self._touch_project_media(u, project)
         return {"id": pid, "name": name, "rev": new_rev, "updated": t, "changed": True}
 
@@ -198,17 +205,17 @@ class Service:
         """Files a saved project uses count as used, so the clean-up keeps them while the project is in use."""
         ids = [m.get("serverId") for m in (project.get("media") or {}).values() if isinstance(m, dict) and m.get("serverId")]
         for mid in ids[:500]:
-            self.db.run("UPDATE media SET last_used=? WHERE id=? AND user_id=?", (now(), str(mid), u["id"]))
+            self.db.update("media", {"id": str(mid), "user_id": u["id"]}, set={"last_used": now()})
 
     def list_projects(self, u: dict) -> list[dict]:
-        rows = self.db.all("SELECT id, name, created, updated, rev, thumb, info FROM projects WHERE user_id=? ORDER BY updated DESC",
-                           (u["id"],))
+        rows = self.db.all("projects", {"user_id": u["id"]}, sort=[("updated", -1)],
+                           fields=["id", "name", "created", "updated", "rev", "thumb", "info"])
         for r in rows:
             r["info"] = json.loads(r["info"]) if r.get("info") else None
         return rows
 
     def load_project(self, u: dict, pid: str) -> dict:
-        r = self.db.one("SELECT data, rev, updated FROM projects WHERE user_id=? AND id=?", (u["id"], pid))
+        r = self.db.one("projects", {"user_id": u["id"], "id": pid}, fields=["data", "rev", "updated"])
         if not r:
             raise UserError("Project not found", 404)
         project = json.loads(r["data"])
@@ -216,22 +223,22 @@ class Service:
         return {"project": project, "rev": r["rev"], "updated": r["updated"]}
 
     def project_versions(self, u: dict, pid: str) -> list[dict]:
-        if not self.db.one("SELECT 1 AS ok FROM projects WHERE user_id=? AND id=?", (u["id"], pid)):
+        if not self.db.one("projects", {"user_id": u["id"], "id": pid}, fields=["id"]):
             raise UserError("Project not found", 404)
-        rows = self.db.all("SELECT rev, name, created, data FROM project_versions WHERE user_id=? AND project_id=? ORDER BY rev DESC",
-                           (u["id"], pid))
+        rows = self.db.all("project_versions", {"user_id": u["id"], "project_id": pid}, sort=[("rev", -1)],
+                           fields=["rev", "name", "created", "data"])
         return [{"rev": r["rev"], "name": r["name"], "created": r["created"], "info": project_info(json.loads(r["data"]))}
                 for r in rows]
 
     def project_version(self, u: dict, pid: str, rev: int) -> dict:
-        r = self.db.one("SELECT data FROM project_versions WHERE user_id=? AND project_id=? AND rev=?", (u["id"], pid, int(rev)))
+        r = self.db.one("project_versions", {"user_id": u["id"], "project_id": pid, "rev": int(rev)}, fields=["data"])
         if not r:
             raise UserError("That version is no longer kept", 404)
         return {"project": json.loads(r["data"]), "rev": int(rev)}
 
     def delete_project(self, u: dict, pid: str) -> None:
-        self.db.run("DELETE FROM projects WHERE user_id=? AND id=?", (u["id"], pid))
-        self.db.run("DELETE FROM project_versions WHERE user_id=? AND project_id=?", (u["id"], pid))
+        self.db.delete("projects", {"user_id": u["id"], "id": pid})
+        self.db.delete("project_versions", {"user_id": u["id"], "project_id": pid})
 
     # ---- renders -----------------------------------------------------------------------------
     def start_render(self, u: dict, project: dict, media_map: dict, quality: str = "high",
@@ -253,8 +260,7 @@ class Service:
                 self.acc.check(u, TOOL, "render_minutes", minutes)
             except LimitError as e:
                 raise UserError(f"{e}. Export in your browser instead (free and unlimited), or upgrade.", 402) from e
-        if self.db.one("SELECT COUNT(*) AS n FROM renders WHERE user_id=? AND status IN ('queued','running')",
-                       (u["id"],))["n"] >= 2:
+        if self.db.count("renders", {"user_id": u["id"], "status": {"$in": ["queued", "running"]}}) >= 2:
             raise UserError("You already have renders waiting. Wait for them to finish.", 429)
         files = {}
         used = {c["mediaId"] for c in p["clips"]}
@@ -265,7 +271,7 @@ class Service:
             m = self.media(u, str(server_id))
             files[local_id] = {"path": m["path"], "kind": m["kind"], "width": m["width"], "height": m["height"],
                                "has_audio": bool(m["has_audio"])}
-            self.db.run("UPDATE media SET last_used=? WHERE id=?", (now(), m["id"]))
+            self.db.update("media", {"id": m["id"]}, set={"last_used": now()})
         rid = new_id("r")
         # what to make: an MP4, a GIF, or the sound alone
         what = kind if kind in ("video", "gif") else (audio_format if audio_format in ("m4a", "mp3", "wav") else "m4a")
@@ -292,7 +298,7 @@ class Service:
         return self.render(u, rid)
 
     def render(self, u: dict, rid: str) -> dict:
-        j = self.db.one("SELECT * FROM renders WHERE id=? AND user_id=?", (rid, u["id"]))
+        j = self.db.one("renders", {"id": rid, "user_id": u["id"]})
         if not j:
             raise UserError("Render not found", 404)
         out = {"id": j["id"], "status": j["status"], "progress": j["progress"], "message": j["message"],
@@ -309,7 +315,7 @@ class Service:
         return path, mime, f"{rid}.{ext}"
 
     def render_file(self, u: dict, rid: str) -> str:
-        j = self.db.one("SELECT * FROM renders WHERE id=? AND user_id=?", (rid, u["id"]))
+        j = self.db.one("renders", {"id": rid, "user_id": u["id"]})
         if not j or j["status"] != "done" or not j["out_path"] or not os.path.exists(j["out_path"]):
             raise UserError("The video is not ready (or has been cleaned up)", 404)
         return j["out_path"]
@@ -332,8 +338,8 @@ class Service:
         m = self.media(u, media_id)
         if m["kind"] == "image" or not m["has_audio"]:
             raise UserError("This file has no sound to turn into captions")
-        done = self.db.one("SELECT id FROM transcripts WHERE user_id=? AND sha256=? AND language=? AND status='done' "
-                           "ORDER BY created DESC LIMIT 1", (u["id"], m["sha256"], language))
+        done = self.db.one("transcripts", {"user_id": u["id"], "sha256": m["sha256"], "language": language,
+                                           "status": "done"}, sort=[("created", -1)], fields=["id"])
         if done:                      # same file, same language: reuse, no charge
             return self.transcript(u, done["id"])
         minutes = float(m["duration"] or 0) / 60
@@ -342,17 +348,17 @@ class Service:
                 self.acc.check(u, TOOL, "caption_minutes", minutes)
             except LimitError as e:
                 raise UserError(f"{e}. Import a caption file instead, or upgrade.", 402) from e
-        if self.db.one("SELECT COUNT(*) AS n FROM transcripts WHERE user_id=? AND status IN ('queued','running')",
-                       (u["id"],))["n"] >= 3:
+        if self.db.count("transcripts", {"user_id": u["id"], "status": {"$in": ["queued", "running"]}}) >= 3:
             raise UserError("You already have captions being made. Wait for them to finish.", 429)
         tid = new_id("t")
-        self.db.run("INSERT INTO transcripts (id, user_id, media_id, sha256, language, minutes, created) VALUES (?,?,?,?,?,?,?)",
-                    (tid, u["id"], m["id"], m["sha256"], language, minutes, now()))
+        self.db.insert("transcripts", {"id": tid, "user_id": u["id"], "media_id": m["id"], "sha256": m["sha256"],
+                                       "language": language, "status": "queued", "progress": 0, "message": "",
+                                       "result": None, "minutes": minutes, "created": now(), "finished": None})
         self._asr_wake.set()
         return self.transcript(u, tid)
 
     def transcript(self, u: dict, tid: str) -> dict:
-        t = self.db.one("SELECT * FROM transcripts WHERE id=? AND user_id=?", (tid, u["id"]))
+        t = self.db.one("transcripts", {"id": tid, "user_id": u["id"]})
         if not t:
             raise UserError("Captions job not found", 404)
         out = {"id": t["id"], "media_id": t["media_id"], "status": t["status"], "progress": t["progress"],
@@ -419,11 +425,10 @@ class Service:
             raise ASRError("Could not read the sound in this file")
 
     def run_transcript_once(self) -> bool:
-        t = self.db.one("SELECT * FROM transcripts WHERE status='queued' ORDER BY created LIMIT 1")
+        t = self.db.claim("transcripts", {"status": "queued"}, [("created", 1)], {"status": "running", "progress": 0})
         if not t:
             return False
-        self.db.run("UPDATE transcripts SET status='running', progress=0 WHERE id=?", (t["id"],))
-        m = self.db.one("SELECT * FROM media WHERE id=?", (t["media_id"],))
+        m = self.db.one("media", {"id": t["media_id"]})
         wav = self.s.data_dir / "tmp" / f"{t['id']}.wav"
         try:
             if not m or not os.path.exists(m["path"]):
@@ -434,16 +439,17 @@ class Service:
             def progress(p: float):
                 if p - last[0] >= 0.02:
                     last[0] = p
-                    self.db.run("UPDATE transcripts SET progress=? WHERE id=?", (round(p, 3), t["id"]))
+                    self.db.update("transcripts", {"id": t["id"]}, set={"progress": round(p, 3)})
 
             result = self.asr.transcribe(wav, t["language"], float(m["duration"] or 0), progress)
-            self.db.run("UPDATE transcripts SET status='done', progress=1, result=?, finished=? WHERE id=?",
-                        (json.dumps(result, ensure_ascii=False), now(), t["id"]))
+            self.db.update("transcripts", {"id": t["id"]},
+                           set={"status": "done", "progress": 1, "result": json.dumps(result, ensure_ascii=False),
+                                "finished": now()})
             if not self.s.open_server and t["user_id"]:
                 self.acc.charge(t["user_id"], TOOL, "caption_minutes", float(t["minutes"] or 0))
         except Exception as e:  # noqa: BLE001 - report every failure to the user
             msg = str(e) if isinstance(e, ASRError) else f"Captions failed: {e}"
-            self.db.run("UPDATE transcripts SET status='error', message=?, finished=? WHERE id=?", (msg[:300], now(), t["id"]))
+            self.db.update("transcripts", {"id": t["id"]}, set={"status": "error", "message": msg[:300], "finished": now()})
         finally:
             wav.unlink(missing_ok=True)
         return True
@@ -467,28 +473,28 @@ class Service:
         m = self.media(u, media_id)
         if m["kind"] != "video":
             raise UserError("Editing copies are for videos")
-        have = self.db.one("SELECT * FROM proxies WHERE media_id=?", (media_id,))
+        have = self.db.one("proxies", {"media_id": media_id})
         if have and have["status"] in ("queued", "running"):
             return self.proxy(u, media_id)
         if have and have["status"] == "done" and have["path"] and os.path.exists(have["path"]):
             return self.proxy(u, media_id)
-        if self.db.one("SELECT COUNT(*) AS n FROM proxies WHERE user_id=? AND status IN ('queued','running')",
-                       (u["id"],))["n"] >= 4:
+        if self.db.count("proxies", {"user_id": u["id"], "status": {"$in": ["queued", "running"]}}) >= 4:
             raise UserError("Several editing copies are already being made. Wait for them to finish.", 429)
-        self.db.run("INSERT OR REPLACE INTO proxies (media_id, user_id, status, progress, message, path, created) "
-                    "VALUES (?,?,'queued',0,'',NULL,?)", (media_id, u["id"], now()))
+        self.db.replace("proxies", {"media_id": media_id},
+                        {"media_id": media_id, "user_id": u["id"], "status": "queued", "progress": 0, "message": "",
+                         "path": None, "width": None, "height": None, "created": now(), "finished": None})
         self._proxy_wake.set()
         return self.proxy(u, media_id)
 
     def proxy(self, u: dict, media_id: str) -> dict:
-        r = self.db.one("SELECT * FROM proxies WHERE media_id=? AND user_id=?", (media_id, u["id"]))
+        r = self.db.one("proxies", {"media_id": media_id, "user_id": u["id"]})
         if not r:
             raise UserError("No editing copy for this file", 404)
         return {"media_id": media_id, "status": r["status"], "progress": r["progress"], "message": r["message"],
                 "width": r["width"], "height": r["height"]}
 
     def proxy_file(self, u: dict, media_id: str) -> str:
-        r = self.db.one("SELECT * FROM proxies WHERE media_id=? AND user_id=?", (media_id, u["id"]))
+        r = self.db.one("proxies", {"media_id": media_id, "user_id": u["id"]})
         if not r or r["status"] != "done" or not r["path"] or not os.path.exists(r["path"]):
             raise UserError("The editing copy isn't ready", 404)
         return r["path"]
@@ -507,11 +513,10 @@ class Service:
         return argv, ow, oh
 
     def run_proxy_once(self) -> bool:
-        r = self.db.one("SELECT * FROM proxies WHERE status='queued' ORDER BY created LIMIT 1")
+        r = self.db.claim("proxies", {"status": "queued"}, [("created", 1)], {"status": "running", "progress": 0})
         if not r:
             return False
-        self.db.run("UPDATE proxies SET status='running', progress=0 WHERE media_id=?", (r["media_id"],))
-        m = self.db.one("SELECT * FROM media WHERE id=?", (r["media_id"],))
+        m = self.db.one("media", {"id": r["media_id"]})
         folder = self.s.data_dir / "proxies" / str(r["user_id"])
         folder.mkdir(parents=True, exist_ok=True)
         dst = folder / f"{r['media_id']}.mp4"
@@ -524,17 +529,18 @@ class Service:
             def progress(pct: float):
                 if pct - last[0] >= 0.02:
                     last[0] = pct
-                    self.db.run("UPDATE proxies SET progress=? WHERE media_id=?", (round(pct, 3), r["media_id"]))
+                    self.db.update("proxies", {"media_id": r["media_id"]}, set={"progress": round(pct, 3)})
 
             self.proxy_runner(argv, float(m["duration"] or 1), progress, threading.Event(), self.s.render_timeout)
             if not dst.exists() or dst.stat().st_size == 0:
                 raise RenderFailed("The editing copy came out empty")
-            self.db.run("UPDATE proxies SET status='done', progress=1, path=?, width=?, height=?, finished=? WHERE media_id=?",
-                        (str(dst), ow, oh, now(), r["media_id"]))
+            self.db.update("proxies", {"media_id": r["media_id"]},
+                           set={"status": "done", "progress": 1, "path": str(dst), "width": ow, "height": oh,
+                                "finished": now()})
         except Exception as e:  # noqa: BLE001 - report every failure to the user
             dst.unlink(missing_ok=True)
             msg = str(e) if isinstance(e, RenderFailed) else f"Could not make the editing copy: {e}"
-            self.db.run("UPDATE proxies SET status='error', message=?, finished=? WHERE media_id=?", (msg[:300], now(), r["media_id"]))
+            self.db.update("proxies", {"media_id": r["media_id"]}, set={"status": "error", "message": msg[:300], "finished": now()})
         return True
 
     def _proxy_loop(self):
@@ -566,13 +572,13 @@ class Service:
         """Delete finished renders after RENDERS_KEEP_HOURS and uploads unused for the plan's storage days."""
         gone = {"renders": 0, "media": 0}
         cutoff = now() - self.s.renders_keep_hours * 3600
-        for j in self.db.all("SELECT id, out_path FROM renders WHERE status IN ('done','error','cancelled') AND finished < ?",
-                             (cutoff,)):
+        for j in self.db.all("renders", {"status": {"$in": ["done", "error", "cancelled"]}, "finished": {"$lt": cutoff}},
+                             fields=["id", "out_path"]):
             if j["out_path"]:
                 Path(j["out_path"]).unlink(missing_ok=True)
-            self.db.run("DELETE FROM renders WHERE id=?", (j["id"],))
+            self.db.delete("renders", {"id": j["id"]})
             gone["renders"] += 1
-        for m in self.db.all("SELECT id, user_id, path, last_used FROM media"):
+        for m in self.db.all("media", fields=["id", "user_id", "path", "last_used"]):
             plan = "max"
             if not self.s.open_server and m["user_id"]:
                 try:
@@ -582,7 +588,7 @@ class Service:
             if m["last_used"] < now() - limits(plan)["storage_days"] * 86400:
                 Path(m["path"]).unlink(missing_ok=True)
                 self._drop_proxy(m["id"])
-                self.db.run("DELETE FROM media WHERE id=?", (m["id"],))
+                self.db.delete("media", {"id": m["id"]})
                 gone["media"] += 1
         shutil.rmtree(self.s.data_dir / "tmp", ignore_errors=True)
         (self.s.data_dir / "tmp").mkdir(exist_ok=True)

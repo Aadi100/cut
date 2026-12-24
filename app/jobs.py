@@ -1,4 +1,4 @@
-"""Render queue: one ffmpeg render at a time (a CPU server has no room for two), kept in SQLite so the queue
+"""Render queue: one ffmpeg render at a time (a CPU server has no room for two), kept in MongoDB so the queue
 survives restarts. The ffmpeg runner can be swapped out, which is how the tests avoid running ffmpeg."""
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ class RenderQueue:
         self._stop = threading.Event()
         self._wake = threading.Event()
         # anything left "running" from a previous process is retried
-        self.db.run("UPDATE renders SET status='queued', progress=0 WHERE status='running'")
+        self.db.update("renders", {"status": "running"}, set={"status": "queued", "progress": 0}, many=True)
         self.thread = None
         if autostart:
             self.start()
@@ -82,31 +82,31 @@ class RenderQueue:
             ev.set()
 
     def submit(self, job_id: str, user_id: int, params: dict, out_path: str, duration: float, priority: int = 0) -> None:
-        self.db.run("INSERT INTO renders (id, user_id, status, params, out_path, duration, priority, created) "
-                    "VALUES (?, ?, 'queued', ?, ?, ?, ?, ?)",
-                    (job_id, user_id, json.dumps(params), out_path, duration, priority, now()))
+        self.db.insert("renders", {"id": job_id, "user_id": user_id, "status": "queued", "progress": 0, "message": "",
+                                   "params": json.dumps(params), "out_path": out_path, "duration": duration,
+                                   "priority": priority, "created": now(), "started": None, "finished": None})
         self._wake.set()
 
     def cancel(self, job_id: str) -> None:
-        self.db.run("UPDATE renders SET status='cancelled', finished=? WHERE id=? AND status='queued'", (now(), job_id))
+        self.db.update("renders", {"id": job_id, "status": "queued"}, set={"status": "cancelled", "finished": now()})
         ev = self.cancels.get(job_id)
         if ev:
             ev.set()
 
     def position(self, job_id: str) -> int:
-        j = self.db.one("SELECT priority, created FROM renders WHERE id=?", (job_id,))
+        j = self.db.one("renders", {"id": job_id}, fields=["priority", "created"])
         if not j:
             return 0
-        r = self.db.one("SELECT COUNT(*) AS n FROM renders WHERE status IN ('queued','running') AND "
-                        "(priority > ? OR (priority = ? AND created < ?))", (j["priority"], j["priority"], j["created"]))
-        return int(r["n"]) if r else 0
+        return self.db.count("renders", {"status": {"$in": ["queued", "running"]},
+                                         "$or": [{"priority": {"$gt": j["priority"]}},
+                                                 {"priority": j["priority"], "created": {"$lt": j["created"]}}]})
 
     def run_once(self) -> bool:
         """Run the next queued render. Returns False when the queue is empty."""
-        job = self.db.one("SELECT * FROM renders WHERE status='queued' ORDER BY priority DESC, created LIMIT 1")
+        job = self.db.claim("renders", {"status": "queued"}, [("priority", -1), ("created", 1)],
+                            {"status": "running", "started": now(), "progress": 0, "message": ""})
         if not job:
             return False
-        self.db.run("UPDATE renders SET status='running', started=?, progress=0, message='' WHERE id=?", (now(), job["id"]))
         cancel = threading.Event()
         self.cancels[job["id"]] = cancel
         params = json.loads(job["params"])
@@ -115,22 +115,22 @@ class RenderQueue:
         def progress(p: float):
             if p - last[0] >= 0.01 or p >= 1:
                 last[0] = p
-                self.db.run("UPDATE renders SET progress=? WHERE id=?", (round(p, 4), job["id"]))
+                self.db.update("renders", {"id": job["id"]}, set={"progress": round(p, 4)})
 
         try:
             self.runner(params["argv"], float(job["duration"]), progress, cancel, self.timeout)
             if not os.path.exists(job["out_path"]) or os.path.getsize(job["out_path"]) == 0:
                 raise RenderFailed("ffmpeg finished but wrote no video")
-            self.db.run("UPDATE renders SET status='done', progress=1, finished=? WHERE id=?", (now(), job["id"]))
-            self.on_done(self.db.one("SELECT * FROM renders WHERE id=?", (job["id"],)))
+            self.db.update("renders", {"id": job["id"]}, set={"status": "done", "progress": 1, "finished": now()})
+            self.on_done(self.db.one("renders", {"id": job["id"]}))
         except RenderFailed as e:
             status = "cancelled" if str(e) == "cancelled" else "error"
-            self.db.run("UPDATE renders SET status=?, message=?, finished=? WHERE id=?",
-                        (status, "" if status == "cancelled" else str(e), now(), job["id"]))
+            self.db.update("renders", {"id": job["id"]},
+                           set={"status": status, "message": "" if status == "cancelled" else str(e), "finished": now()})
             _remove(job["out_path"])
         except Exception as e:  # noqa: BLE001 - never let one job kill the worker
-            self.db.run("UPDATE renders SET status='error', message=?, finished=? WHERE id=?",
-                        (f"Render failed: {e}", now(), job["id"]))
+            self.db.update("renders", {"id": job["id"]},
+                           set={"status": "error", "message": f"Render failed: {e}", "finished": now()})
             _remove(job["out_path"])
         finally:
             self.cancels.pop(job["id"], None)
