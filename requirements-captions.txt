@@ -1,0 +1,3 @@
+# Optional: automatic captions on your own server, free, on the CPU (no GPU needed).
+# The first run downloads the Whisper model (small ~ 0.5 GB, medium for Urdu ~ 1.5 GB) into RCUT_DATA_DIR/models.
+faster-whisper>=1.1

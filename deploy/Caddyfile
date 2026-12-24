@@ -1,0 +1,7 @@
+cut.radixyn.com {
+	request_body {
+		max_size 4GB
+	}
+	encode gzip
+	reverse_proxy 127.0.0.1:8020
+}

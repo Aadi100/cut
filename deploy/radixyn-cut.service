@@ -1,0 +1,18 @@
+[Unit]
+Description=Radixyn Cut (video editor)
+After=network.target
+
+[Service]
+User=radixyn
+WorkingDirectory=/opt/radixyn-cut
+EnvironmentFile=/opt/radixyn-cut/.env
+ExecStart=/opt/radixyn-cut/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8020 --workers 1
+Restart=always
+RestartSec=3
+# renders are heavy: keep the other Radixyn tools responsive on the same server
+Nice=10
+CPUWeight=50
+MemoryMax=6G
+
+[Install]
+WantedBy=multi-user.target

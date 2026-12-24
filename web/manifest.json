@@ -1,0 +1,10 @@
+{
+  "name": "Radixyn Cut",
+  "short_name": "Cut",
+  "description": "Video editor that runs in your browser",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121418",
+  "theme_color": "#121418",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
