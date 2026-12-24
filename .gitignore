@@ -6,3 +6,5 @@ web/node_modules/
 web/vendor/ffmpeg/core/
 dist/
 reports/
+.venv/
+.deploy-*

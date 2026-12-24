@@ -32,6 +32,7 @@ def create_app(svc: Service | None = None) -> FastAPI:
         state["svc"].stop()
 
     app = FastAPI(title="Radixyn Cut API", version=__version__, lifespan=lifespan,
+                  docs_url=None, redoc_url=None, openapi_url=None,   # no public API docs
                   description="Media uploads, saved projects and server renders for the Radixyn Cut video editor. "
                               "Editing and browser exports need none of this.")
 
