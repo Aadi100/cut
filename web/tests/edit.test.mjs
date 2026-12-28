@@ -104,3 +104,17 @@ test('YouTube chapters start at 0:00 and say what YouTube would refuse', async (
   assert.match(youtubeChapters(p, 200).problems.join(), /10 seconds/);
   assert.match(youtubeChapters(createProject(), 50).problems.join(), /three/);
 });
+
+test('review comments come in as markers once, however often they are pulled', async () => {
+  const { commentsToMarkers } = await import('../js/reviewui.js');
+  const { createProject } = await import('../js/model.js');
+  const p = createProject();
+  const reviews = [{ comments: [{ id: 'rc1', t: 4, name: 'Sana', text: 'Too long here' }, { id: 'rc2', t: 1.5, name: 'Ali', text: 'x'.repeat(300) }] }];
+  assert.equal(commentsToMarkers(p, reviews), 2);
+  assert.deepEqual(p.markers.map((m) => m.t), [1.5, 4]);
+  assert.equal(p.markers[1].note, 'Sana: Too long here');
+  assert.equal(p.markers[0].note.length, 200);
+  assert.equal(commentsToMarkers(p, reviews), 0);
+  reviews[0].comments.push({ id: 'rc3', t: 9, name: 'Sana', text: 'Music too loud' });
+  assert.equal(commentsToMarkers(p, reviews), 1);
+});

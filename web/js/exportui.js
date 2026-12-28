@@ -1,5 +1,6 @@
 // The export dialog: a video (with presets for each site), a GIF, the sound alone, or a still image.
 import { recordExport } from './recent.js';
+import { exportFinished } from './reviewui.js';
 import {
   browserCaps, ENGINES, pickEngine, QUALITIES, runExport, Cancelled, EXPORT_PRESETS, STILL_PRESETS, frameLayout,
   shapeDiffers, exportStill, GIF_MAX_SECONDS, gifSize,
@@ -184,6 +185,7 @@ async function runFromDialog(app) {
     $('#ex-result').hidden = false;
     $('#ex-progress').hidden = true;
     recordExport({ file: `${name}.${ext}`, project: app.project.name, projectId: app.project.id, kind: st.kind, size: blob.size });
+    exportFinished(app, blob, `${name}.${ext}`);
     a.click();
     app.commit('Export');
   } catch (e) {

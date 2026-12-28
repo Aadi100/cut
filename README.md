@@ -10,6 +10,14 @@ their code, look or names.
 
 ## What works now
 
+### Round 30: review links
+
+- **Get review link:** after an export, one button uploads the finished file to your server and gives a link.
+  Anyone with it can watch (no account needed) and leave comments at moments in the video: pause, type, send.
+  Links work for 14 days and aren't listed by search engines.
+- **Get review comments:** in Markers, pull the comments in as pink markers at their moments, written as
+  "Name: comment". Pulling again only adds new ones.
+
 ### Round 29: podcast camera switching
 
 - **Switch cameras:** film a podcast or interview with one camera and one mic per person, stack the cameras on

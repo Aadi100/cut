@@ -727,3 +727,9 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); backgrou
 
 /* a camera piece that is hidden because another camera is on screen (its sound still plays) */
 .clip.off-screen { opacity: .38; background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, .06) 6px 12px); }
+
+/* ---- review links in the export window ---------------------------------------------------------- */
+.ex-result-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ex-review-box { display: flex; gap: 6px; margin-top: 8px; }
+.ex-review-box[hidden] { display: none; }
+.ex-review-box input { flex: 1; min-width: 0; height: 30px; font-family: var(--mono); font-size: 12px; }

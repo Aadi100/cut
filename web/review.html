@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review · Radixyn Cut</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="site review-page" data-page="review">
+<header class="rv-top">
+  <a class="logo" href="/"><img src="/icon.svg" alt="" width="24" height="24"><span>Radixyn <b>Cut</b></span></a>
+  <span class="rv-badge">Review</span>
+  <span class="spacer"></span>
+  <span id="rv-expires" class="rv-muted"></span>
+</header>
+<main id="main" class="rv-main">
+  <section class="rv-stage" aria-label="Video">
+    <h1 id="rv-title">Loading…</h1>
+    <div class="rv-player"><video id="rv-video" controls playsinline preload="metadata"></video><audio id="rv-audio" controls preload="metadata" hidden></audio><img id="rv-img" alt="" hidden></div>
+    <div id="rv-marks" class="rv-marks" aria-hidden="true"></div>
+    <p id="rv-error" class="rv-error" role="alert" hidden></p>
+  </section>
+  <aside class="rv-side" aria-label="Comments">
+    <form id="rv-form" class="rv-form">
+      <label class="rv-field"><span>Your name</span><input id="rv-name" maxlength="60" autocomplete="name" placeholder="So the editor knows who wrote it"></label>
+      <label class="rv-field"><span>Comment <b id="rv-at">at 0:00</b></span><textarea id="rv-text" rows="3" maxlength="1000" placeholder="What should change here?" required></textarea></label>
+      <div class="rv-form-row"><span class="rv-muted rv-hint">The video pauses while you type, so the comment lands on this moment.</span><button id="rv-send" class="btn primary" type="submit">Comment</button></div>
+    </form>
+    <h2 class="rv-h2">Comments <span id="rv-count" class="rv-muted"></span></h2>
+    <ol id="rv-list" class="rv-list"></ol>
+    <p id="rv-empty" class="rv-muted rv-empty">No comments yet. Pause where something should change and write it down.</p>
+  </aside>
+</main>
+<script type="module" src="/js/site/review.js"></script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import {
 import { fillScale } from './compose.js';
 import { bindScript, markScriptNow, renderScript } from './script.js';
 import { bindStock } from './stock.js';
+import { bindReviews } from './reviewui.js';
 import { ANIM_PROPS, EASES, MOTIONS, applyMotion, clearKeys, hasKeys, isAnimated, keyAt, keyTimes, setEaseAt, setKey, toggleKey, valueAt } from './keys.js';
 import { Timeline } from './timeline.js';
 import { Player } from './player.js';
@@ -436,6 +437,7 @@ class App {
     bindCaptionsTab(this);
     bindScript(this);
     bindStock(this);
+    bindReviews(this);
     this._bindPreviewDrag();
     this._bindKeys();
     this._bindSound();

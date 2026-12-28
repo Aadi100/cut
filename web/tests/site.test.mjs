@@ -318,3 +318,43 @@ test('AI tools page says how to connect the AI when it is off', { skip }, async 
   assert.match(p.$('#ai-state').textContent, /not connected/);
   assert.equal(p.$('#ai-state a').getAttribute('href'), '/app/settings#ai');
 });
+
+test('review page: shows the video and comments as text, posts a comment at the paused moment', { skip }, async () => {
+  const p = page('review.html', 'http://localhost:8020/r/abcdefghijklmnopqrstuv');
+  const { start, tokenFrom, clock } = await import('../js/site/review.js');
+  assert.equal(tokenFrom('/r/abcdefghijklmnopqrstuv'), 'abcdefghijklmnopqrstuv');
+  assert.equal(tokenFrom('/r/short'), null);
+  assert.equal(clock(75.9), '1:15');
+  const posted = [];
+  const f = async (url, opts) => {
+    if (opts?.method === 'POST') { const b = JSON.parse(opts.body); posted.push(b); return { ok: true, json: async () => ({ id: 'rc2', t: b.t, name: b.name, text: b.text, created: 2 }) }; }
+    return { ok: true, json: async () => ({ title: 'Trip <i>to</i> Hunza', kind: 'video', expires: (NOW + 86400 * 3) , comments: [{ id: 'rc1', t: 4, name: '<img src=x>', text: 'Too long here', created: 1 }] }) };
+  };
+  const store = memory();
+  const r = await start({ doc: p.doc, loc: { pathname: '/r/abcdefghijklmnopqrstuv' }, f, store, now: () => NOW * 1000 });
+  assert.equal(p.$('#rv-title').textContent, 'Trip <i>to</i> Hunza');
+  assert.equal(p.$('#rv-title i'), null);
+  assert.match(p.$('#rv-expires').textContent, /3 more days/);
+  assert.equal(p.$('#rv-video').getAttribute('src'), '/api/review/abcdefghijklmnopqrstuv/media');
+  assert.equal(p.$$('.rv-item').length, 1);
+  assert.equal(p.$('.rv-item b').textContent, '<img src=x>');
+  assert.equal(p.$('.rv-item img'), null);
+  Object.defineProperty(r.media, 'currentTime', { value: 9.5, writable: true });
+  p.$('#rv-name').value = 'Aadi';
+  p.$('#rv-text').value = 'Add a title here';
+  p.$('#rv-form').dispatchEvent(new p.w.Event('submit', { cancelable: true }));
+  await tick(); await tick();
+  assert.deepEqual(posted, [{ t: 9.5, name: 'Aadi', text: 'Add a title here' }]);
+  assert.equal(p.$$('.rv-item').length, 2);
+  assert.equal(p.$('#rv-text').value, '');
+  assert.equal(store.getItem('rcut-review-name'), 'Aadi');
+});
+
+test('review page: an ended link says so and hides the form', { skip }, async () => {
+  const p = page('review.html', 'http://localhost:8020/r/abcdefghijklmnopqrstuv');
+  const { start } = await import('../js/site/review.js');
+  const f = async () => ({ ok: false, status: 404, json: async () => ({ error: "This review link has ended or doesn't exist" }) });
+  await start({ doc: p.doc, loc: { pathname: '/r/abcdefghijklmnopqrstuv' }, f, store: memory() });
+  assert.match(p.$('#rv-error').textContent, /ended/);
+  assert.equal(p.$('#rv-form').hidden, true);
+});

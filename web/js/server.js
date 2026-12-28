@@ -116,6 +116,18 @@ export class Api {
       headers: this.headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ instruction, summary, history }) }));
   }
 
+  async createReview(blob, name, projectId, title) {
+    const fd = new FormData();
+    fd.append('file', blob, name);
+    fd.append('project_id', projectId || '');
+    fd.append('title', title || '');
+    return json(await fetch(`${this.base}/api/reviews`, { method: 'POST', credentials: 'include', headers: this.headers(), body: fd }));
+  }
+
+  async projectReviews(projectId) {
+    return json(await fetch(`${this.base}/api/projects/${encodeURIComponent(projectId)}/reviews`, { credentials: 'include', headers: this.headers() }));
+  }
+
   async stockSearch(q, orientation = '') {
     const qs = new URLSearchParams({ q, orientation });
     return json(await fetch(`${this.base}/api/stock/videos?${qs}`, { credentials: 'include', headers: this.headers() }));

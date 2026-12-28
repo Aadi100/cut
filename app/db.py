@@ -125,4 +125,6 @@ APP_INDEXES = {
     "transcripts": [([("id", ASC)], True), ([("status", ASC), ("created", ASC)], False)],
     "proxies": [([("media_id", ASC)], True), ([("status", ASC), ("created", ASC)], False)],
     "project_versions": [([("user_id", ASC), ("project_id", ASC), ("rev", ASC)], True)],
+    "reviews": [([("id", ASC)], True), ([("user_id", ASC), ("project_id", ASC)], False)],
+    "review_comments": [([("id", ASC)], True), ([("review_id", ASC), ("created", ASC)], False)],
 }

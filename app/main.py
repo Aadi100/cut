@@ -245,6 +245,41 @@ def create_app(svc: Service | None = None) -> FastAPI:
     def ai_listen(file: UploadFile = File(...), language: str = Form("auto"), u: dict = Depends(user)):
         return S().ai_listen(u, file.filename or "voice.webm", file.file, language)
 
+    # ---- review links: share a finished video, collect comments by time ------------------------------
+    @app.post("/api/reviews")
+    def review_create(file: UploadFile = File(...), project_id: str = Form(""), title: str = Form(""), u: dict = Depends(user)):
+        return S().create_review(u, file.filename or "video.mp4", file.file, project_id, title)
+
+    @app.get("/api/projects/{pid}/reviews")
+    def review_list(pid: str, u: dict = Depends(user)):
+        return {"reviews": S().project_reviews(u, pid)}
+
+    @app.delete("/api/reviews/{token}")
+    def review_delete(token: str, u: dict = Depends(user)):
+        S().delete_review(u, token)
+        return {"ok": True}
+
+    # public: anyone with the link (no account)
+    @app.get("/api/review/{token}")
+    def review_public(token: str):
+        return S().public_review(token)
+
+    @app.get("/api/review/{token}/media")
+    def review_media(token: str):
+        path, mime = S().review_media(token)
+        return FileResponse(path, media_type=mime, headers={"Cache-Control": "private, max-age=3600"})
+
+    @app.post("/api/review/{token}/comments")
+    def review_comment(token: str, request: Request, t: float = Body(0), name: str = Body(""), text: str = Body(...)):
+        ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+              or (request.client.host if request.client else "?"))
+        return S().add_review_comment(token, ip, t, name, text)
+
+    @app.get("/r/{token}", include_in_schema=False)
+    def review_page(token: str):
+        return FileResponse(WEB / "review.html", headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex",
+                                                         "Referrer-Policy": "no-referrer"})
+
     # ---- free stock footage (Pexels) ------------------------------------------------------------
     @app.get("/api/stock/videos")
     def stock_search(q: str = "", orientation: str = "", u: dict = Depends(user)):

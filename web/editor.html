@@ -180,6 +180,7 @@
       <div class="loud-row"><button id="btn-measure" class="btn small" title="Measure how loud the whole mix is">Measure the mix</button><p id="loudness-note" class="small muted" aria-live="polite"></p></div>
       <section class="insp-card proj-markers" data-card="markers"><h4>Markers <button id="btn-add-marker" title="Add a marker at the playhead (M)">Add</button></h4>
         <div id="markers-list" class="markers-list"></div>
+        <button id="btn-review-pull" class="btn small ghost" type="button" title="Add comments from your review links as markers">Get review comments</button>
         <button id="btn-chapters" class="btn small" title="Copy the markers as a chapter list for a YouTube description">Copy as YouTube chapters</button>
       </section>
       <p class="insp-tip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Select a clip on the timeline to change it. Add titles and captions from the Text and Captions tabs.</span></p>
@@ -266,7 +267,9 @@
     <img id="ex-img" alt="The exported picture" hidden>
     <audio id="ex-audio" controls hidden></audio>
     <p id="ex-result-text" class="small"></p>
-    <a id="ex-download" class="btn primary" href="#">Download</a>
+    <div class="ex-result-actions"><a id="ex-download" class="btn primary" href="#">Download</a>
+      <button id="ex-review" class="btn" type="button" hidden title="Upload this file so others can watch it and comment at moments in it">Get review link</button></div>
+    <div id="ex-review-box" class="ex-review-box" hidden><input readonly aria-label="Review link"><button class="btn small" type="button">Copy</button></div>
   </div>
   <div class="dialog-actions">
     <button id="ex-cancel" class="btn ghost">Close</button>

@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -80,6 +81,7 @@ class Service:
         self.db.update("proxies", {"status": "running"}, set={"status": "queued", "progress": 0}, many=True)
         self.proxy_runner = runner or ffmpeg_runner
         self.planner = Planner(self.s)
+        self._review_calls: dict[str, list[float]] = {}
         self.stock = Stock(self.s.pexels_key, self.s.data_dir / "stock")
         self._ai_calls: dict[int, list[float]] = {}
         self._proxy_wake = threading.Event()
@@ -580,6 +582,101 @@ class Service:
         self._proxy_wake.set()
 
     # ---- housekeeping ------------------------------------------------------------------------
+    # ---- review links: a finished video others can watch and comment on, by time ------------------
+    REVIEW_DAYS = 14
+    REVIEW_TYPES = {"mp4": "video/mp4", "webm": "video/webm", "gif": "image/gif", "mp3": "audio/mpeg", "wav": "audio/wav",
+                    "m4a": "audio/mp4"}
+
+    def create_review(self, u: dict, name: str, stream: BinaryIO, project_id: str, title: str) -> dict:
+        ext = ext_of(name or "video.mp4")
+        if ext not in self.REVIEW_TYPES:
+            raise UserError("Review links take a finished video, GIF or sound file")
+        if self.db.count("reviews", {"user_id": u["id"], "expires": {"$gt": now()}}) >= 50:
+            raise UserError("You have 50 review links open. Delete old ones first.", 429)
+        token = secrets.token_urlsafe(18)
+        folder = self.s.data_dir / "reviews"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{token}.{ext}"
+        max_mb = min(self.s.max_upload_mb, self.plan(u)["max_file_mb"])
+        size = 0
+        with open(path, "wb") as out:
+            while chunk := stream.read(1 << 20):
+                size += len(chunk)
+                if size > max_mb * 1024 * 1024:
+                    out.close()
+                    path.unlink(missing_ok=True)
+                    raise UserError(f"Files can be up to {max_mb} MB on your plan", 413)
+                out.write(chunk)
+        if size == 0:
+            path.unlink(missing_ok=True)
+            raise UserError("The file is empty")
+        doc = {"id": token, "user_id": u["id"], "project_id": str(project_id or "")[:80],
+               "title": re.sub(r"[\x00-\x1f]", " ", str(title or "Untitled"))[:120].strip() or "Untitled",
+               "path": str(path), "mime": self.REVIEW_TYPES[ext], "size": size, "created": now(),
+               "expires": now() + self.REVIEW_DAYS * 86400}
+        self.db.insert("reviews", doc)
+        return self._review_out(doc)
+
+    @staticmethod
+    def _review_out(r: dict, comments: list | None = None) -> dict:
+        out = {"token": r["id"], "url": f"/r/{r['id']}", "title": r["title"], "project_id": r.get("project_id", ""),
+               "kind": r["mime"].split("/")[0], "created": r["created"], "expires": r["expires"]}
+        if comments is not None:
+            out["comments"] = comments
+        return out
+
+    def _comments(self, rid: str) -> list:
+        return [{"id": c["id"], "t": c["t"], "name": c["name"], "text": c["text"], "created": c["created"]}
+                for c in self.db.all("review_comments", {"review_id": rid}, sort=[("created", 1)])]
+
+    def _open_review(self, token: str) -> dict:
+        r = self.db.one("reviews", {"id": str(token)[:64]}) if re.fullmatch(r"[A-Za-z0-9_-]{16,64}", str(token)) else None
+        if not r or r["expires"] < now() or not os.path.exists(r["path"]):
+            raise UserError("This review link has ended or doesn't exist", 404)
+        return r
+
+    def public_review(self, token: str) -> dict:
+        r = self._open_review(token)
+        return self._review_out(r, self._comments(r["id"]))
+
+    def review_media(self, token: str) -> tuple[str, str]:
+        r = self._open_review(token)
+        return r["path"], r["mime"]
+
+    def add_review_comment(self, token: str, ip: str, t: float, name: str, text: str) -> dict:
+        r = self._open_review(token)
+        recent = [x for x in self._review_calls.get(ip, []) if x > now() - 3600]
+        if len(recent) >= 60:
+            raise UserError("That's a lot of comments this hour. Try again later.", 429)
+        if self.db.count("review_comments", {"review_id": r["id"]}) >= 500:
+            raise UserError("This review has the most comments it can take", 429)
+        clean = lambda x, n: re.sub(r"[\x00-\x08\x0b-\x1f]", "", str(x or "")).strip()[:n]  # noqa: E731
+        text = clean(text, 1000)
+        if not text:
+            raise UserError("Write a comment first")
+        try:
+            t = max(0.0, min(36000.0, float(t)))
+        except (TypeError, ValueError):
+            t = 0.0
+        c = {"id": new_id("rc"), "review_id": r["id"], "t": round(t, 2), "name": clean(name, 60) or "Viewer",
+             "text": text, "created": now()}
+        self.db.insert("review_comments", c)
+        self._review_calls[ip] = recent + [now()]
+        return {k: c[k] for k in ("id", "t", "name", "text", "created")}
+
+    def project_reviews(self, u: dict, project_id: str) -> list:
+        rows = self.db.all("reviews", {"user_id": u["id"], "project_id": str(project_id)[:80], "expires": {"$gt": now()}},
+                           sort=[("created", -1)])
+        return [self._review_out(r, self._comments(r["id"])) for r in rows]
+
+    def delete_review(self, u: dict, token: str) -> None:
+        r = self.db.one("reviews", {"id": str(token)[:64], "user_id": u["id"]})
+        if not r:
+            raise UserError("Review link not found", 404)
+        Path(r["path"]).unlink(missing_ok=True)
+        self.db.delete("review_comments", {"review_id": r["id"]})
+        self.db.delete("reviews", {"id": r["id"]})
+
     def cleanup_soon(self) -> None:
         if time.time() - self._last_cleanup > 3600 and self._cleanup_lock.acquire(blocking=False):
             try:
@@ -610,6 +707,10 @@ class Service:
                 self._drop_proxy(m["id"])
                 self.db.delete("media", {"id": m["id"]})
                 gone["media"] += 1
+        for r in self.db.all("reviews", {"expires": {"$lt": now()}}, fields=["id", "path"]):
+            Path(r["path"]).unlink(missing_ok=True)
+            self.db.delete("review_comments", {"review_id": r["id"]})
+            self.db.delete("reviews", {"id": r["id"]})
         shutil.rmtree(self.s.data_dir / "tmp", ignore_errors=True)
         (self.s.data_dir / "tmp").mkdir(exist_ok=True)
         return gone
