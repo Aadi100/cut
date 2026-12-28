@@ -2,7 +2,7 @@
 // their timings, and turn them into a captions clip that follows the timeline's cuts.
 
 import { addCaptionsClip, findTrack, isGenerated } from './model.js';
-import { makeCues, segmentsForClip, CAPTION_PRESETS } from './text.js';
+import { makeCues, segmentsForClip, CAPTION_PRESETS, CAPTION_ALIASES } from './text.js';
 
 /** Clips whose sound should be captioned: audio clips and videos with sound, on unmuted tracks. */
 export function speechClips(p) {
@@ -64,7 +64,8 @@ export async function autoCaptions(p, api, getFile, { language = 'auto', mode = 
   }
   const cues = cuesFromTranscripts(p, transcripts, mode);
   if (!cues.length) throw new Error('No speech was found in the sound on the timeline.');
-  const look = lang === 'ur' && preset !== 'urdu' ? 'urdu' : preset;
+  const want = CAPTION_ALIASES[preset] || preset;
+  const look = lang === 'ur' && want !== 'urdu' ? 'urdu' : want;
   const pr = CAPTION_PRESETS[look] || CAPTION_PRESETS.clean;
-  return addCaptionsClip(p, { cues, style: pr.style, wordHighlight: Boolean(pr.words) });
+  return addCaptionsClip(p, { cues, style: pr.style, wordHighlight: Boolean(pr.words), wordMode: pr.mode || null });
 }

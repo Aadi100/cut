@@ -38,10 +38,15 @@ export const CAPTION_PRESETS = {
   boxed: { label: 'Boxed', style: { font: 'Inter', size: 44, weight: 600, boxOpacity: 0.62, boxPadding: 0.32 } },
   punch: { label: 'Punchy', words: true, style: { font: 'Montserrat', size: 62, weight: 700, caps: true, strokeWidth: 0.16, shadow: 0.5, highlight: '#ffd23f' } },
   minimal: { label: 'Minimal', style: { font: 'Inter', size: 38, weight: 400, shadow: 0.8 } },
+  single: { label: 'One word', words: true, mode: 'single', style: { font: 'Montserrat', size: 112, weight: 700, caps: true, strokeWidth: 0.16, shadow: 0.6, highlight: '#ffd23f' } },
+  karaoke: { label: 'Karaoke', mode: 'karaoke', style: { font: 'Inter', size: 54, weight: 700, strokeWidth: 0.14, shadow: 0.5, highlight: '#4cc38a' } },
   urdu: { label: 'Urdu', style: { font: 'Noto Nastaliq Urdu', size: 46, weight: 400, lineHeight: 2.4, boxOpacity: 0.55, boxPadding: 0.3 } },
 };
 
 const RTL_RE = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+/** The AI's style names for captions, as editor looks. */
+export const CAPTION_ALIASES = { bold: 'punch', one_word: 'single' };
+
 export const isRtl = (s) => RTL_RE.test(s || '');
 
 /** Pixel size of a style on a frame of W x H (sizes are designed for a 1080-pixel short side). */
@@ -94,7 +99,7 @@ export function layoutText(ctx, text, style, W, H, { x = 0, y = 0, scale = 1 } =
 }
 
 /** Draw laid-out text. `highlight` = index range [from, to) of words to colour (for word-by-word captions). */
-export function drawLayout(ctx, L, style, { alpha = 1, highlightWord = -1, keyWords = null } = {}) {
+export function drawLayout(ctx, L, style, { alpha = 1, highlightWord = -1, keyWords = null, highlightUpTo = -1 } = {}) {
   const { box, px, pad, lineH } = L;
   ctx.save();
   ctx.globalAlpha *= alpha;
@@ -128,7 +133,7 @@ export function drawLayout(ctx, L, style, { alpha = 1, highlightWord = -1, keyWo
     const hit = highlightWord >= wordIndex && highlightWord < wordIndex + lineWords ? highlightWord - wordIndex : -1;
     // the colour of each word: the spoken word, then key words, then the rest
     const keyColor = style.keyColor || style.highlight;
-    const colourOf = (k) => (k === hit ? style.highlight : keyWords && keyWords.has(wordIndex + k) ? keyColor : null);
+    const colourOf = (k) => (k === hit || wordIndex + k <= highlightUpTo ? style.highlight : keyWords && keyWords.has(wordIndex + k) ? keyColor : null);
     const coloured = words.map((_, k) => colourOf(k));
     const anyColour = coloured.some(Boolean);
     if (style.shadow > 0) {
@@ -239,6 +244,7 @@ export function drawTextClip(ctx, clip, t, W, H) {
   const style = makeStyle(clip.style);
   let text = clip.text;
   let hw = -1;
+  let upTo = -1;
   let keys = null;
   if (clip.type === 'captions') {
     const st = clip.in + local;
@@ -247,12 +253,20 @@ export function drawTextClip(ctx, clip, t, W, H) {
     text = cue.text;
     if (clip.wordHighlight) hw = wordAt(cue, st);
     if (cue.keys && cue.keys.length) keys = new Set(cue.keys);
+    if (clip.wordMode && cue.words && cue.words.length) {
+      const wi = Math.max(0, wordAt(cue, st));
+      if (clip.wordMode === 'single') {
+        text = String(cue.words[wi]?.text || '').trim();
+        keys = keys && keys.has(wi) ? new Set([0]) : null;
+        hw = clip.wordHighlight ? 0 : -1;
+      } else if (clip.wordMode === 'karaoke') { upTo = wi; hw = -1; }
+    }
   }
   if (!text) return null;
   const a = clip.type === 'text' ? animState(clip, local, len) : { alpha: 1, dy: 0, scale: 1 };
   const L = layoutText(ctx, text, style, W, H, { x: clip.x || 0, y: clip.y || 0, scale: (clip.scale ?? 1) * a.scale });
   if (a.dy) L.box.y += a.dy * L.px;
-  drawLayout(ctx, L, style, { alpha: (clip.opacity ?? 1) * a.alpha, highlightWord: hw, keyWords: keys });
+  drawLayout(ctx, L, style, { alpha: (clip.opacity ?? 1) * a.alpha, highlightWord: hw, keyWords: keys, highlightUpTo: upTo });
   return L.box;
 }
 
@@ -265,7 +279,7 @@ export function stillSpans(clip) {
     const a = Math.max(cue.start, clip.in);
     const b = Math.min(cue.end, clip.out);
     if (b <= a) continue;
-    const parts = clip.wordHighlight && cue.words && cue.words.length ? wordParts(cue, a, b) : [[a, b]];
+    const parts = (clip.wordHighlight || clip.wordMode) && cue.words && cue.words.length ? wordParts(cue, a, b) : [[a, b]];
     for (const [s, e] of parts) {
       if (e - s < 1e-3) continue;
       spans.push({ t0: clip.start + (s - clip.in), t1: clip.start + (e - clip.in), at: clip.start + ((s + e) / 2 - clip.in) });

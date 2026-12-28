@@ -211,3 +211,24 @@ test('server pictures: sprite placement uses the same fit rule, animation become
   assert.equal(flat.project.media[title.mediaId].kind, 'image');
   assert.equal(p.clips.length, 3);      // the original project is untouched
 });
+
+test('captions can show one word at a time, or colour the words already said', async () => {
+  const { drawTextClip, stillSpans, CAPTION_PRESETS } = await import('../js/text.js');
+  const { createProject, addCaptionsClip, setClipProps } = await import('../js/model.js');
+  const p = createProject();
+  const W = (text, start, end) => ({ text, start, end });
+  const cap = addCaptionsClip(p, { cues: [{ start: 0, end: 3, text: 'we hit ten thousand', words: [W('we', 0, 0.4), W('hit', 0.5, 0.9), W('ten', 1, 1.4), W('thousand', 1.5, 2.5)] }],
+    style: CAPTION_PRESETS.single.style, wordHighlight: true, wordMode: 'single' });
+  assert.equal(cap.wordMode, 'single');
+  const drawn = [];
+  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 10 }) : k === 'fillText' ? (s) => drawn.push(s) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  drawTextClip(ctx, cap, 1.2, 1080, 1920);
+  assert.ok(drawn.join(' ').includes('TEN') || drawn.join(' ').includes('ten'), drawn.join('|'));
+  assert.ok(!drawn.join(' ').toLowerCase().includes('thousand'));
+  assert.equal(stillSpans(cap).length, 4, 'one picture per word for the server');
+  setClipProps(p, cap.id, { wordMode: 'karaoke' });
+  assert.equal(cap.wordMode, 'karaoke');
+  setClipProps(p, cap.id, { wordMode: '' });
+  assert.equal(cap.wordMode, undefined);
+  assert.equal(stillSpans(cap).length, 4, 'word highlight still splits by word');
+});

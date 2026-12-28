@@ -83,6 +83,7 @@ function applyCaptionPreset(clip, key) {
   const pr = CAPTION_PRESETS[key];
   clip.style = { ...pr.style };
   clip.wordHighlight = Boolean(pr.words);
+  if (pr.mode) clip.wordMode = pr.mode; else delete clip.wordMode;
 }
 
 export function bindCaptionsTab(app) {
@@ -216,6 +217,10 @@ export function captionsInspector(app, clip, box) {
       <h4>Look</h4>
       <div class="chips">${Object.entries(CAPTION_PRESETS).map(([k, pr]) => `<button class="chip" data-preset="${k}">${pr.label}</button>`).join('')}</div>
       ${styleFields(st, { captions: true })}
+      <label class="field-col"><span>Show</span><select data-wmode aria-label="How much of each line shows">
+        <option value=""${!clip.wordMode ? ' selected' : ''}>The whole line</option>
+        <option value="single"${clip.wordMode === 'single' ? ' selected' : ''}>One word at a time</option>
+        <option value="karaoke"${clip.wordMode === 'karaoke' ? ' selected' : ''}>The line, colouring words as they're said</option></select></label>
       <label class="check"><input type="checkbox" data-w ${clip.wordHighlight ? 'checked' : ''}> Highlight each word as it is spoken</label>
       <div class="sub">Key words, coloured in every line</div>
       <div class="kw-row"><input type="text" data-kw dir="auto" placeholder="Names, numbers, the point of each line" value="${esc((clip.keyWords || []).join(', '))}" aria-label="Key words, separated by commas">
@@ -238,6 +243,7 @@ export function captionsInspector(app, clip, box) {
     app.commit('Caption style');
   }));
   box.querySelector('[data-w]').addEventListener('change', (e) => { setClipProps(app.project, clip.id, { wordHighlight: e.target.checked }); app.commit('Word highlight'); });
+  box.querySelector('[data-wmode]')?.addEventListener('change', (e) => { setClipProps(app.project, clip.id, { wordMode: e.target.value }); app.commit('Caption words'); });
   box.querySelectorAll('[data-tr]').forEach((b) => b.addEventListener('click', async () => {
     const i = app.serverInfo;
     if (!i || !i.ai || !(app.user || i.open)) { app.toast('Translating needs your server with a DeepSeek key.', 6000); return; }

@@ -10,6 +10,14 @@ their code, look or names.
 
 ## What works now
 
+### Round 34: one word at a time, and karaoke captions
+
+- **New caption looks:** "One word" shows a single big word at a time, the style used on Shorts and Reels;
+  "Karaoke" shows the line and colours each word as it's said. Any captions can switch between the whole line,
+  one word and karaoke under "Show" in their settings. Server exports match, word by word.
+- The AI's "bold" and "karaoke" caption styles now map to real looks (before, they fell back to Clean), and it
+  can ask for "one_word".
+
 ### Round 33: every shape in one export
 
 - **Also make:** under the export settings, tick the other shapes you want (9:16 for Shorts, Reels and TikTok,

@@ -15,7 +15,7 @@ LOOKS = ["none", "vivid", "warm", "cool", "mono", "faded", "punch", "night"]
 TRANSITIONS = ["fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideright", "circleopen", "zoomin"]
 MOTIONS = ["zoomIn", "zoomOut", "panLeft", "panRight", "popIn", "drift"]
 TITLES = ["title", "subtitle", "headline", "cinematic", "lower", "boxed", "urdu"]
-CAPTION_STYLES = ["clean", "bold", "karaoke", "boxed", "urdu"]
+CAPTION_STYLES = ["clean", "bold", "one_word", "karaoke", "boxed", "urdu"]
 EQS = ["voice", "warm", "bright", "phone", "none"]
 SHAPES = ["landscape", "vertical", "square", "portrait"]
 LOUDNESS = ["web", "podcast", "broadcast", "off"]
@@ -36,7 +36,8 @@ OPS: dict[str, dict[str, Any]] = {
                            "a shorter cut. ranges: [[from, to], ...] in timeline seconds.",
                     "fields": {"ranges": ("ranges",)}},
     "add_captions": {"doc": "Transcribe the speech and add captions. language: auto, en or ur. style: one of "
-                            + ", ".join(CAPTION_STYLES) + ".",
+                            + ", ".join(CAPTION_STYLES) + " (one_word: one big word at a time, for Shorts; karaoke: "
+                            "words light up as they are spoken; bold: punchy lines with the spoken word highlighted).",
                      "fields": {"language": ("enum", ["auto", "en", "ur"], "auto"), "style": ("enum", CAPTION_STYLES, "clean")}},
     "add_title": {"doc": "Add text on screen. text: the words (max 120 characters). at, duration: seconds. kind: one of "
                          + ", ".join(TITLES) + ".",

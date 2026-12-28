@@ -278,7 +278,7 @@ export function addTextClip(p, { text = 'Your title', style = {}, start = 0, len
 }
 
 /** Add a captions clip holding cues (times on the timeline). Goes on its own top track named Captions. */
-export function addCaptionsClip(p, { cues = [], style = {}, wordHighlight = false, y = null, start = null, end = null } = {}) {
+export function addCaptionsClip(p, { cues = [], style = {}, wordHighlight = false, wordMode = null, y = null, start = null, end = null } = {}) {
   const sorted = [...cues].sort((a, b) => a.start - b.start);
   const s0 = start ?? Math.max(0, Math.floor((sorted[0]?.start ?? 0) * 10) / 10);
   const s1 = end ?? Math.max(s0 + 1, (sorted[sorted.length - 1]?.end ?? s0 + 5) + 0.2);
@@ -288,6 +288,7 @@ export function addCaptionsClip(p, { cues = [], style = {}, wordHighlight = fals
   const clip = { id: uid('cap'), type: 'captions', trackId: track.id, mediaId: null, start: s0, in: s0, out: s1,
     cues: sorted.map((c, i) => ({ id: c.id || `q${i + 1}`, start: c.start, end: c.end, text: c.text, ...(c.words ? { words: c.words } : {}) })),
     style: { ...style }, wordHighlight, x: 0, y: y ?? Math.round(H * 0.33), scale: 1, opacity: 1, volume: 0 };
+  if (wordMode === 'single' || wordMode === 'karaoke') clip.wordMode = wordMode;
   p.clips.push(clip);
   return clip;
 }
@@ -589,6 +590,7 @@ export function setClipProps(p, clipId, props) {
   for (const k of ['animIn', 'animOut']) if (k in props && c.type === 'text') c[k] = String(props[k]);
   if ('animDur' in props && c.type === 'text') c.animDur = clamp(num(props.animDur, 0.4), 0.05, 3);
   if ('wordHighlight' in props && c.type === 'captions') c.wordHighlight = Boolean(props.wordHighlight);
+  if ('wordMode' in props && c.type === 'captions') { if (['single', 'karaoke'].includes(props.wordMode)) c.wordMode = props.wordMode; else delete c.wordMode; }
   if ('keepPitch' in props) { if (props.keepPitch === false) c.keepPitch = false; else delete c.keepPitch; }
   if ('audioFadeIn' in props) c.audioFadeIn = clamp(num(props.audioFadeIn, 0), 0, 10);
   if ('audioFadeOut' in props) c.audioFadeOut = clamp(num(props.audioFadeOut, 0), 0, 10);
