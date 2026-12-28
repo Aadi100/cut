@@ -32,6 +32,7 @@
   <div class="spacer"></div>
   <button id="btn-undo" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
   <button id="btn-redo" class="icon-btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+  <button id="btn-history" class="icon-btn" title="Edit history: go back to any change" aria-label="Edit history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
   <button id="btn-palette" class="palette-btn" type="button" title="Find any command or AI tool (Ctrl+K)" aria-label="Find a command"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Find a command</span><kbd>Ctrl K</kbd></button>
   <button id="btn-help" class="icon-btn" title="Shortcuts and help" aria-label="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
   <button id="btn-ai" class="btn ghost ai-btn" title="Ask the AI to edit (press /)"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>AI</button>
@@ -284,6 +285,12 @@
   <p class="muted small">Projects save to your server a few seconds after each change, and the last 30 saves of each are kept. Upload a project's files to open it complete on another computer.</p>
   <div id="projects-list" class="pj-list"></div>
   <div class="dialog-actions"><button class="btn ghost" data-close>Close</button></div>
+</dialog>
+
+<dialog id="history-dialog" class="dialog narrow history-dialog" aria-labelledby="history-title">
+  <h3 id="history-title">Edit history</h3>
+  <ul id="history-list" class="hist-list"></ul>
+  <div class="dialog-actions"><span class="tiny muted hist-note">Kept until you close the page. Saved versions are under Projects.</span><button id="history-close" class="btn ghost" type="button">Done</button></div>
 </dialog>
 
 <dialog id="palette" class="palette" aria-label="Find a command">

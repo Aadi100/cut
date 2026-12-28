@@ -18,6 +18,7 @@ export function commands(app) {
     ['dashboard', 'Go to the dashboard', 'File', 'home projects back', null, () => { location.href = '/app'; }],
     ['undo', 'Undo', 'Edit', '', 'Ctrl+Z', () => app.undo()],
     ['redo', 'Redo', 'Edit', '', 'Ctrl+Shift+Z', () => app.redo()],
+    ['history', 'Edit history', 'Edit', 'undo list go back earlier changes', null, () => app.openHistory?.()],
     ['split', 'Split at the playhead', 'Edit', 'cut razor', 'S', () => app.split()],
     ['delete', 'Delete the selected clips', 'Edit', 'remove', 'Delete', () => app.remove(false)],
     ['ripple', 'Delete and close the gap', 'Edit', 'ripple remove', 'Shift+Delete', () => app.remove(true)],

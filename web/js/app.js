@@ -10,6 +10,7 @@ import { bindScript, markScriptNow, renderScript } from './script.js';
 import { bindStock } from './stock.js';
 import { bindReviews } from './reviewui.js';
 import { bindPalette } from './palette.js';
+import { bindHistory } from './historyui.js';
 import { ANIM_PROPS, EASES, MOTIONS, applyMotion, clearKeys, hasKeys, isAnimated, keyAt, keyTimes, setEaseAt, setKey, toggleKey, valueAt } from './keys.js';
 import { Timeline } from './timeline.js';
 import { Player } from './player.js';
@@ -64,6 +65,8 @@ class App {
     this.state = { time: 0, selection: new Set(), tool: 'select', snap: true, pps: 60, filter: 'all', capPreset: 'clean', tab: 'media' };
     this.undoStack = [];
     this.redoStack = [];
+    this.undoLabels = [];   // what each undo step undoes, kept beside undoStack
+    this.redoLabels = [];
     this.available = new Set();     // media ids whose file is present in this browser
     this.peaks = new Map();         // media id -> waveform data
     this.copyJobs = new Map();      // media id -> { progress } while an editing copy is being made
@@ -202,9 +205,8 @@ class App {
   commit(label = 'Edit') {
     const now = JSON.stringify(this.project);
     if (now !== this.saved) {
-      this.undoStack.push(this.saved);
-      if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift();
-      this.redoStack = [];
+      this.pushUndo(label);
+      this.redoStack = []; this.redoLabels = [];
       this.saved = now;
       this._saveLocalSoon();
     }
@@ -213,9 +215,19 @@ class App {
     this.changed();
   }
 
+  /** Keep the current state as an undo step called `label` (what undoing it takes back). */
+  pushUndo(label = 'Edit') {
+    this.undoStack.push(this.saved);
+    this.undoLabels.push(label);
+    while (this.undoLabels.length > this.undoStack.length) this.undoLabels.shift();
+    while (this.undoLabels.length < this.undoStack.length) this.undoLabels.unshift('Edit');
+    if (this.undoStack.length > MAX_HISTORY) { this.undoStack.shift(); this.undoLabels.shift(); }
+  }
+
   undo() {
     if (!this.undoStack.length) return;
     this.redoStack.push(this.saved);
+    this.redoLabels.push(this.undoLabels.length >= this.undoStack.length ? this.undoLabels.pop() : 'Edit');
     this.saved = this.undoStack.pop();
     this.project = JSON.parse(this.saved);
     this._afterHistory();
@@ -224,6 +236,7 @@ class App {
   redo() {
     if (!this.redoStack.length) return;
     this.undoStack.push(this.saved);
+    this.undoLabels.push(this.redoLabels.pop() || 'Edit');
     this.saved = this.redoStack.pop();
     this.project = JSON.parse(this.saved);
     this._afterHistory();
@@ -440,6 +453,7 @@ class App {
     bindStock(this);
     bindReviews(this);
     bindPalette(this);
+    bindHistory(this);
     this._bindPreviewDrag();
     this._bindKeys();
     this._bindSound();
@@ -931,7 +945,7 @@ class App {
   // ---- files ----------------------------------------------------------------------------------
   newProject() {
     if (this.project.clips.length && !confirm('Start a new project? The current one stays in your undo history until you close the page; save it to a file first if you need it.')) return;
-    this.undoStack.push(this.saved);
+    this.pushUndo('New project');
     this.project = createProject();
     this.saved = JSON.stringify(this.project);
     this.state.selection = new Set();
@@ -951,7 +965,7 @@ class App {
       const p = normalize(JSON.parse(await file.text()));
       const errs = validate(p);
       if (errs.length) throw new Error(errs[0]);
-      this.undoStack.push(this.saved);
+      this.pushUndo('Open project file');
       this.project = p;
       this.saved = JSON.stringify(p);
       this.available = new Set();

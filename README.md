@@ -10,6 +10,12 @@ their code, look or names.
 
 ## What works now
 
+### Round 32: edit history
+
+- **History button (next to Undo and Redo):** every change you can undo, by name, newest first ("Cut words",
+  "Match colour", "Add stock video"…). Click one to go back to just before it, several steps at once; changes you
+  undid stay listed, crossed out, so you can bring them back. Also in the command palette.
+
 ### Round 31: command palette
 
 - **Ctrl+K (⌘K on a Mac), or "Find a command" at the top:** type a few letters to run anything in the editor

@@ -1070,3 +1070,27 @@ test('command palette: Ctrl+K opens it, typing filters, Enter runs, and words go
   assert.deepEqual(asked, ['make the intro faster']);
   assert.equal($('#ask-input').value, 'make the intro faster');
 });
+
+test('edit history lists changes by name and jumps back and forward several at once', { skip: !JSDOM && 'jsdom not installed' }, async () => {
+  const { w, app, $ } = await boot();
+  const { addMedia, addClip } = await import('../js/model.js');
+  const v = addMedia(app.project, { kind: 'video', name: 'a.mp4', duration: 10, width: 1920, height: 1080 });
+  addClip(app.project, { mediaId: v.id }); app.commit('Add a.mp4');
+  app.project.name = 'One'; app.commit('Rename');
+  app.project.settings.fps = 25; app.commit('Frame rate');
+  $('#btn-history').click();
+  assert.ok($('#history-dialog').hasAttribute('open'));
+  const rows = () => [...w.document.querySelectorAll('#history-list .hist-row')].map((b) => `${b.dataset.kind}:${b.querySelector('span').textContent}`);
+  assert.deepEqual(rows(), ['done:Frame rate', 'done:Rename', 'done:Add a.mp4']);
+  w.document.querySelector('.hist-row[data-steps="2"]').click();          // back to before "Rename"
+  assert.equal(app.project.name !== 'One', true);
+  assert.equal(app.project.clips.length, 1);
+  assert.deepEqual(rows(), ['undone:Frame rate', 'undone:Rename', 'done:Add a.mp4']);
+  w.document.querySelector('.hist-row.undone[data-steps="2"]').click();   // bring both back
+  assert.equal(app.project.settings.fps, 25);
+  assert.deepEqual(rows(), ['done:Frame rate', 'done:Rename', 'done:Add a.mp4']);
+  app.undo(); app.project.name = 'Two'; app.commit('Rename again');
+  assert.deepEqual(rows().length, 3);
+  app.openHistory();
+  assert.deepEqual(rows(), ['done:Rename again', 'done:Rename', 'done:Add a.mp4'], 'a new change drops what was undone');
+});

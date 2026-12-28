@@ -127,7 +127,7 @@ export class Cloud {
       const known = app.project.media?.[id];
       if (!m.serverId && known?.serverId) m.serverId = known.serverId;
     }
-    app.undoStack.push(app.saved);
+    if (app.pushUndo) app.pushUndo('Open a saved version'); else app.undoStack.push(app.saved);
     app.project = p;
     app.saved = JSON.stringify(p);
     if (rev !== undefined && rev !== null) this.setRev(p.id, rev);
