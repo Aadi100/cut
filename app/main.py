@@ -30,6 +30,7 @@ PAGES = {
     "/app": "dashboard.html",
     "/app/editor": "editor.html",
     "/app/settings": "settings.html",
+    "/app/ai": "aitools.html",
     "/help": "help.html",
 }
 # Files in web/ that are for developers only and must never be served to visitors.

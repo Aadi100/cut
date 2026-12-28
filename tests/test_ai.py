@@ -167,3 +167,17 @@ def test_translating_keeps_the_line_count_and_batches_long_captions():
         translate_lines(Planner(S(), short), ["a", "b"], "ur")
     with pytest.raises(AIError):
         translate_lines(Planner(S(), post), ["a"], "fr")
+
+
+def test_several_shorts_are_checked_and_capped():
+    from app.ai import clean_ops
+    ops = clean_ops([{"op": "make_shorts", "shorts": [
+        {"title": "The 20 kilo trick", "ranges": [[2, 10], [12, 20]]},
+        {"title": "too short", "ranges": [[1, 2]]},
+        {"title": "x" * 99, "ranges": [[5, 500]]},
+        "junk"] + [{"title": f"s{i}", "ranges": [[0, 10]]} for i in range(8)]}], 30)
+    sh = ops[0]["shorts"]
+    assert sh[0] == {"title": "The 20 kilo trick", "ranges": [[2.0, 10.0], [12.0, 20.0]]}
+    assert sh[1]["ranges"] == [[5.0, 30.0]] and len(sh[1]["title"]) == 60   # clamped to the video
+    assert len(sh) == 5
+    assert clean_ops([{"op": "make_shorts", "shorts": []}], 30) == []

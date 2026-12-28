@@ -292,3 +292,29 @@ test('settings says "AI connected" when the server has a key', { skip }, async (
   assert.equal(p.$('#ai-pill').textContent, 'AI connected');
   assert.ok(p.$('#ai-pill').classList.contains('on'));
 });
+
+test('AI tools page lists every AI ability as a link that opens a new project with the request ready', { skip }, async () => {
+  const p = page('aitools.html', 'http://localhost:8020/app/ai');
+  const navs = [];
+  const { start, TOOL_GROUPS } = await import('../js/site/aitools.js');
+  await start({ api: fakeApi(), doc: p.doc, nav: (u) => navs.push(u) });
+  const links = p.$$('#tool-groups a.tool');
+  assert.equal(links.length, TOOL_GROUPS.reduce((n, g) => n + g.tools.length, 0));
+  const u = new URL(links[0].getAttribute('href'), 'http://x');
+  assert.equal(u.pathname, '/app/editor');
+  assert.match(u.searchParams.get('project'), /^prj_[0-9a-f]{16}$/);
+  assert.equal(u.searchParams.get('ask'), '1');
+  assert.equal(u.searchParams.get('say'), TOOL_GROUPS[0].tools[0][2]);
+  assert.equal(new Set(links.map((a) => new URL(a.getAttribute('href'), 'http://x').searchParams.get('project'))).size, links.length, 'each opens its own new project');
+  assert.match(p.$('#ai-state').textContent, /AI connected/);
+  assert.equal(p.$('[data-nav="ai"]').getAttribute('aria-current'), 'page');
+  for (const f of ['dashboard.html', 'settings.html', 'help.html']) assert.ok(page(f).$('a[href="/app/ai"]'), f);
+});
+
+test('AI tools page says how to connect the AI when it is off', { skip }, async () => {
+  const p = page('aitools.html', 'http://localhost:8020/app/ai');
+  const { start } = await import('../js/site/aitools.js');
+  await start({ api: fakeApi({ info: async () => ({ open: true, ai: false }) }), doc: p.doc, nav: () => {} });
+  assert.match(p.$('#ai-state').textContent, /not connected/);
+  assert.equal(p.$('#ai-state a').getAttribute('href'), '/app/settings#ai');
+});

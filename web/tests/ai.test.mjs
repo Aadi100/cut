@@ -378,3 +378,28 @@ test('an outro puts a closing line on the last seconds and fades the picture and
   assert.ok(near(t.start, 26) && near(clipEnd(t), 30) && t.text === 'Thanks for watching');
   assert.ok(near(c.fadeOut, 4) && near(c.audioFadeOut, 4));
 });
+
+test('several shorts become vertical copies of the project, each cut to its parts, and the open one is unchanged', async () => {
+  const { makeShortCopies } = await import('../js/aiedit.js');
+  const { p, c, app } = setup();
+  const before = JSON.stringify(p);
+  const copies = makeShortCopies(p, [{ title: 'The trick', ranges: [[2, 8], [12, 16]] }, { title: '', ranges: [[20, 30]] }]);
+  assert.equal(JSON.stringify(p), before);
+  assert.equal(copies.length, 2);
+  assert.notEqual(copies[0].id, p.id);
+  assert.ok(near(projectDuration(copies[0]), 10) && near(projectDuration(copies[1]), 10));
+  assert.deepEqual([copies[0].settings.width, copies[0].settings.height], [1080, 1920]);
+  const v = copies[0].clips.find((x) => x.mediaId === c.mediaId);
+  assert.ok(v.scale > 3, `fills the tall frame (${v.scale})`);
+  assert.ok(copies[0].clips.some((x) => x.type === 'text' && x.text === 'The trick'));
+  assert.ok(!copies[1].clips.some((x) => x.type === 'text'));
+  for (const cp of copies) assert.deepEqual(validate(cp), []);
+  const saved = [];
+  app.api = { saveProject: async (proj, o) => { saved.push([proj.name, o.rev]); return { rev: 1 }; } };
+  app.cloud = { on: true };
+  const res = await applyPlan(app, [{ op: 'make_shorts', shorts: [{ title: 'A', ranges: [[0, 5]] }] }]);
+  assert.ok(res[0].done, res[0].note);
+  assert.deepEqual(saved, [[`${p.name} · A`, null]]);
+  const off = await applyPlan(setup().app, [{ op: 'make_shorts', shorts: [{ title: 'A', ranges: [[0, 5]] }] }]);
+  assert.match(off[0].note, /server/);
+});

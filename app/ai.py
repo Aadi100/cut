@@ -94,6 +94,11 @@ OPS: dict[str, dict[str, Any]] = {
     "outro": {"doc": "An ending: a big centred line for the last `seconds` (2-8), e.g. \"Thanks for watching\" or a next-video "
                      "tease (in the video's language), with the picture and sound fading out under it. text: max 60 characters.",
               "fields": {"text": ("text", 60), "seconds": ("num", 2, 8, 4)}},
+    "make_shorts": {"doc": "Make several separate vertical shorts (Reels, TikTok, YouTube Shorts) from one long video, each saved "
+                           "as its own new project; the open video is not changed. shorts: up to 5 of {\"title\": a punchy "
+                           "on-screen title in the video's language, \"ranges\": [[from, to], ...] whole sentences that make "
+                           "sense alone, 15-60 s in total unless asked}. Pick the most surprising, useful or funny moments.",
+                    "fields": {"shorts": ("shorts", 5)}},
     "hook": {"doc": "Open the video with a strong moment as a hook: copy from..to (one or two whole sentences, 2-8 s, "
                     "the most surprising or valuable line) to the very start; the full video follows. For Shorts and "
                     "Reels when they ask for a hook or a stronger start.",
@@ -242,6 +247,24 @@ def clean_ops(raw: Any, duration: float) -> list[dict]:
                 if not ws:
                     ok = False
                 op[name] = ws[: spec[1]]
+            elif kind == "shorts":
+                shorts = []
+                for sh in v if isinstance(v, list) else []:
+                    if not isinstance(sh, dict):
+                        continue
+                    rs = []
+                    for r in sh.get("ranges") if isinstance(sh.get("ranges"), list) else []:
+                        if isinstance(r, (list, tuple)) and len(r) == 2:
+                            a, b = _num(r[0], 0, duration, -1), _num(r[1], 0, duration, -1)
+                            if 0 <= a < b and b - a >= 0.3:
+                                rs.append([round(a, 3), round(b, 3)])
+                    total = sum(b - a for a, b in rs)
+                    if rs and 3 <= total <= 180:
+                        title = re.sub(r"[\x00-\x1f]", " ", str(sh.get("title") or "")).strip()[:60]
+                        shorts.append({"title": title, "ranges": rs[:40]})
+                if not shorts:
+                    ok = False
+                op[name] = shorts[:spec[1]]
             elif kind == "ranges":
                 rs = []
                 for r in v if isinstance(v, list) else []:

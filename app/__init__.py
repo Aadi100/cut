@@ -1,2 +1,2 @@
 """Radixyn Cut: a browser video editor with an optional render server."""
-__version__ = "0.24.0"
+__version__ = "0.25.0"

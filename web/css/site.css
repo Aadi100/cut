@@ -334,3 +334,18 @@ dialog.dlg .err { margin-top: 12px; }
 .search { width: 240px; }
 @media (max-width: 680px) { .tools { flex-wrap: wrap; width: 100%; } .search { flex: 1 1 100%; width: 100%; } .tools .btn { flex: 1; justify-content: center; } }
 .auth-card .sub { margin-top: 8px; }
+
+/* ---- AI tools page ------------------------------------------------------------------------- */
+.tool-groups { display: grid; gap: 28px; margin-top: 8px; }
+.tool-group h2 { font-size: 1.05rem; letter-spacing: -.01em; margin-bottom: 12px; }
+.tool-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.tool { display: grid; gap: 6px; height: 100%; padding: 16px 18px; border-radius: 14px; background: var(--s2); border: 1px solid var(--line); color: var(--text); text-decoration: none;
+  transition: border-color .15s var(--ease), transform .15s var(--ease), background .15s var(--ease); }
+.tool:hover { border-color: var(--accent); background: var(--s3); transform: translateY(-1px); }
+.tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tool b { font-weight: 650; }
+.tool span { color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.tool em { font-style: normal; font-size: 12.5px; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .tool { transition: none; } .tool:hover { transform: none; } }
+.ai-card .ai-all { display: block; margin-top: 10px; text-align: center; font-size: 13px; color: var(--text-2); }
+.ai-card .ai-all:hover { color: var(--text); }

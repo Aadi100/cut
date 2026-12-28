@@ -27,6 +27,7 @@ TITLES = {
     "/app": "Your projects",
     "/app/editor": "ask-slot",
     "/app/settings": "Default export settings",
+    "/app/ai": "tool-groups",
     "/help": "Keyboard shortcuts",
 }
 

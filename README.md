@@ -10,6 +10,17 @@ their code, look or names.
 
 ## What works now
 
+### Version 0.25: an AI tools page, and several shorts at once
+
+- **AI tools page (`/app/ai`):** every AI ability in one place, grouped (tighten a talking video, shorts and
+  highlights, captions and text, look and feel, sound, posting). Each card opens a new project with the request
+  already typed into the Ask bar. It's in the sidebar of every app page and linked from the dashboard's AI card,
+  and it says plainly when the AI isn't connected on the server.
+- **Several shorts at once:** "make 3 vertical shorts from the best moments" picks up to five strong moments
+  (whole sentences, 15 to 60 seconds each), and saves each as its own new vertical project with its title on
+  screen and the picture filling the 9:16 frame. The video you have open stays as it is. Needs the server, since
+  the shorts are saved as projects.
+
 ### Version 0.24: a complete web app, not one page
 
 The server now serves real pages with their own addresses, all in one dark, orange-accent design
