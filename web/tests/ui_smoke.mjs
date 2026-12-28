@@ -1046,3 +1046,27 @@ test('smart tools: a two-camera podcast cuts to whoever is talking, and undo put
   app.undo();
   assert.equal(app.project.clips.length, 2);
 });
+
+test('command palette: Ctrl+K opens it, typing filters, Enter runs, and words go to the AI', { skip: !JSDOM && 'jsdom not installed' }, async () => {
+  const { w, app, $ } = await boot();
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+  assert.ok($('#palette').hasAttribute('open'));
+  const q = $('#palette-q');
+  q.value = 'script'; q.dispatchEvent(new w.Event('input'));
+  assert.match($('#palette-list .pal-item.on').textContent, /Script/);
+  q.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.equal($('#palette').hasAttribute('open'), false);
+  assert.equal(app.state.tab, 'script');
+  // free words: the last row asks the AI
+  const asked = [];
+  app.askBar.ask = (t) => { asked.push(t); };
+  $('#btn-palette').click();
+  q.value = 'make the intro faster'; q.dispatchEvent(new w.Event('input'));
+  const items = [...w.document.querySelectorAll('#palette-list .pal-item')];
+  assert.match(items.at(-1).textContent, /Ask the AI: “make the intro faster”/);
+  q.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowUp' }));
+  for (let i = 0; i < items.length; i++) q.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown' }));
+  q.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.deepEqual(asked, ['make the intro faster']);
+  assert.equal($('#ask-input').value, 'make the intro faster');
+});

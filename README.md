@@ -10,6 +10,12 @@ their code, look or names.
 
 ## What works now
 
+### Round 31: command palette
+
+- **Ctrl+K (⌘K on a Mac), or "Find a command" at the top:** type a few letters to run anything in the editor
+  (export, split, undo, open the Script tab, find stock videos, get review comments…) or any AI tool. Type a
+  whole sentence and the last row sends it straight to the AI.
+
 ### Round 30: review links
 
 - **Get review link:** after an export, one button uploads the finished file to your server and gives a link.
