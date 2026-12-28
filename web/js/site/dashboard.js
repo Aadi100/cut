@@ -90,6 +90,16 @@ export function renderExports(doc, host, list, now) {
 function openDialog(dlg) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
 function closeDialog(dlg) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
 
+/** The newest features, shown once per browser on the dashboard. Change the id when the list changes. */
+export const WHATS_NEW_ID = '0.34';
+export const WHATS_NEW = [
+  ['Edit by text', 'The Script tab shows every spoken word. Delete words to cut them from the video.', null],
+  ['Several shorts at once', 'Up to five vertical shorts from one long video, each its own project.', 'Make 3 vertical shorts from the best moments'],
+  ['Podcast camera switching', 'With a camera and mic per person, the picture follows whoever talks.', 'Switch the cameras to whoever is talking'],
+  ['Review links', 'Send a link after exporting; comments come back as markers on your timeline.', null],
+  ['Find anything with Ctrl+K', 'Type a few letters to run any command or AI tool.', null],
+];
+
 export async function start({ api = new Api(), doc = document, nav = (u) => location.assign(u), now = () => Date.now() / 1000, storage = globalThis.localStorage } = {}) {
   const $ = (s) => doc.querySelector(s);
   setNavCurrent(doc, 'dashboard', doc.defaultView ? doc.defaultView.location.hash : '');
@@ -108,6 +118,20 @@ export async function start({ api = new Api(), doc = document, nav = (u) => loca
   const aiGo = $('#ai-go');
   aiGo.setAttribute('href', askUrl());
   aiGo.addEventListener('click', (e) => { e.preventDefault(); nav(askUrl()); });
+
+  // what's new since this browser last closed the card
+  const wn = $('#whatsnew');
+  if (wn) {
+    let seen = '';
+    try { seen = storage?.getItem('rcut-whatsnew') || ''; } catch { /* private mode */ }
+    if (seen !== WHATS_NEW_ID) {
+      $('#wn-list').replaceChildren(...WHATS_NEW.map(([title, what, say]) => el(doc, 'li', {},
+        el(doc, 'b', { text: title }), el(doc, 'span', { text: what }),
+        say ? el(doc, 'a', { href: askUrl(say), text: 'Try it' }) : el(doc, 'em', { text: 'In the editor' }))));
+      wn.hidden = false;
+      $('#wn-close').addEventListener('click', () => { wn.hidden = true; try { storage?.setItem('rcut-whatsnew', WHATS_NEW_ID); } catch { /* private mode */ } });
+    }
+  }
 
   // templates: each click makes a new project id
   const tplHost = $('#tpl-list');

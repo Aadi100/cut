@@ -358,3 +358,17 @@ test('review page: an ended link says so and hides the form', { skip }, async ()
   assert.match(p.$('#rv-error').textContent, /ended/);
   assert.equal(p.$('#rv-form').hidden, true);
 });
+
+test('dashboard shows what is new once, until "Got it"', { skip }, async () => {
+  const storage = memory();
+  const a = await boot({ storage });
+  assert.equal(a.$('#whatsnew').hidden, false);
+  const { WHATS_NEW } = await import('../js/site/dashboard.js');
+  assert.equal(a.$$('#wn-list li').length, WHATS_NEW.length);
+  const tries = a.$$('#wn-list a');
+  assert.ok(tries.length >= 1 && tries.every((x) => /^\/app\/editor\?project=prj_[0-9a-f]+&ask=1&say=/.test(x.getAttribute('href'))));
+  a.$('#wn-close').click();
+  assert.equal(a.$('#whatsnew').hidden, true);
+  const b = await boot({ storage });
+  assert.equal(b.$('#whatsnew').hidden, true, 'stays closed on this browser');
+});

@@ -10,6 +10,13 @@ their code, look or names.
 
 ## What works now
 
+### Round 35: what's new, and a real check of camera switching
+
+- **New in Radixyn Cut:** the dashboard shows the newest features once per browser, each with a "Try it" link
+  that opens a project with the AI request ready, until you press "Got it".
+- A real ffmpeg render test proves podcast camera switching on the server: the hidden camera lets the one below
+  show through, and both voices stay in the mix.
+
 ### Round 34: one word at a time, and karaoke captions
 
 - **New caption looks:** "One word" shows a single big word at a time, the style used on Shorts and Reels;
