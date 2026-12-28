@@ -419,3 +419,33 @@ test('the AI can match every clip to the colour of the shot at a time', async ()
   assert.equal(c.fx, undefined, 'the shot at 0:02 is the reference');
   assert.ok(b.fx.brightness > 10, JSON.stringify(b.fx));
 });
+
+test('the AI can find a stock video and lay it over the talking video', async () => {
+  const { p, app } = setup();
+  const off = await applyPlan(app, [{ op: 'stock_broll', query: 'city night', at: 4, duration: 3 }]);
+  assert.equal(off[0].done, false);
+  assert.match(off[0].note, /Pexels key/);
+  const asked = [];
+  app.serverInfo = { stock: true };
+  app.api = {
+    stockSearch: async (q, o) => { asked.push([q, o]); return { videos: [{ id: 1, duration: 2, by: 'A' }, { id: 2, duration: 9, by: 'Sana K', page: 'https://www.pexels.com/video/2/' }] }; },
+    stockFile: async (id, name) => ({ id, name }),
+  };
+  app.importFiles = async ([f]) => {
+    const { addMedia } = await import('../js/model.js');
+    const m = addMedia(p, { kind: 'video', name: f.name, duration: 9, width: 1280, height: 720 });
+    return [m.id];
+  };
+  assert.equal(timelineSummary(app).stock_footage, true);
+  const res = await applyPlan(app, [{ op: 'stock_broll', query: 'city night', at: 4, duration: 3 }]);
+  assert.ok(res[0].done, res[0].note);
+  assert.match(res[0].note, /Sana K/);
+  assert.deepEqual(asked, [['city night', 'landscape']]);
+  const m = Object.values(p.media).find((x) => x.credit);
+  assert.deepEqual(m.credit, { source: 'Pexels', by: 'Sana K', page: 'https://www.pexels.com/video/2/' });
+  const c = p.clips.find((x) => x.mediaId === m.id);
+  assert.equal(c.start, 4); assert.equal(c.volume, 0);
+  assert.ok(near(clipEnd(c) - c.start, 3));
+  assert.equal(c.scale, 1, 'same shape as the frame: fits exactly');
+  assert.deepEqual(validate(p), []);
+});

@@ -116,6 +116,20 @@ export class Api {
       headers: this.headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ instruction, summary, history }) }));
   }
 
+  async stockSearch(q, orientation = '') {
+    const qs = new URLSearchParams({ q, orientation });
+    return json(await fetch(`${this.base}/api/stock/videos?${qs}`, { credentials: 'include', headers: this.headers() }));
+  }
+
+  stockThumbUrl(url) { return `${this.base}/api/stock/thumb?${new URLSearchParams({ u: url })}`; }
+
+  /** One stock video as a File, downloaded through the server. */
+  async stockFile(id, name = `Pexels ${id}.mp4`) {
+    const r = await fetch(`${this.base}/api/stock/videos/${encodeURIComponent(id)}/file`, { credentials: 'include', headers: this.headers() });
+    if (!r.ok) await json(r);
+    return new File([await r.blob()], name.replace(/[\\/:*?"<>|]+/g, ' '), { type: 'video/mp4' });
+  }
+
   async aiTranslate(lines, language) {
     return json(await fetch(`${this.base}/api/ai/translate`, { method: 'POST', credentials: 'include',
       headers: this.headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ lines, language }) }));

@@ -74,6 +74,8 @@ class Settings:
     deepseek_base_url: str = field(default_factory=lambda: _env("DEEPSEEK_BASE_URL", "https://api.deepseek.com").rstrip("/"))
     ai_timeout: int = field(default_factory=lambda: int(_env("AI_TIMEOUT", "90")))
     ai_requests_per_hour: int = field(default_factory=lambda: int(_env("AI_REQUESTS_PER_HOUR", "60")))
+    # Free stock footage (optional): a Pexels key lets the AI and the Media tab add stock videos.
+    pexels_key: str = field(default_factory=lambda: os.environ.get("PEXELS_API_KEY", ""))
     signups_per_ip_day: int = field(default_factory=lambda: int(_env("SIGNUPS_PER_IP_DAY", "5")))
     allow_signup: bool = field(default_factory=lambda: _env("ALLOW_SIGNUP", "1") == "1")
     admin_emails: str = field(default_factory=lambda: _env("ADMIN_EMAILS", ""))

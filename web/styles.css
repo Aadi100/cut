@@ -706,3 +706,21 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); backgrou
 .script-bar b { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .script-bar kbd { font-family: var(--mono); font-size: 10px; opacity: .8; margin-left: 4px; }
 @media (prefers-reduced-motion: reduce) { .tk { transition: none; } }
+
+/* ---- stock videos ------------------------------------------------------------------------------ */
+.stock-dialog { width: min(720px, 94vw); }
+.stock-form { display: flex; gap: 8px; }
+.stock-form input { flex: 1; min-width: 0; height: 36px; }
+.stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: min(420px, 55vh); overflow-y: auto; margin: 4px 0 8px; }
+.stock-grid:empty { display: none; }
+.stock-item { position: relative; aspect-ratio: 16 / 9; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; background: var(--s1); cursor: pointer; }
+.stock-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.stock-item:hover, .stock-item:focus-visible { border-color: var(--accent); outline: none; }
+.stock-item .stock-len, .stock-item .stock-by { position: absolute; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, .65); color: #fff; }
+.stock-item .stock-len { right: 6px; bottom: 6px; font-variant-numeric: tabular-nums; }
+.stock-item .stock-by { left: 6px; top: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stock-item.busy { opacity: .55; cursor: progress; }
+.stock-item.added { border-color: var(--audio); }
+.stock-item.added::after { content: 'Added'; position: absolute; left: 6px; bottom: 6px; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: var(--audio); color: #fff; }
+.stock-credit { margin-right: auto; align-self: center; }
+.stock-credit a { color: inherit; }

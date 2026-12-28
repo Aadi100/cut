@@ -11,6 +11,7 @@ import { SFX, SFX_PEAK, sfxFile, sfxFileName } from './sfx.js';
 import { exportStill } from './export.js';
 import { fillScale } from './compose.js';
 import { matchable, matchColors } from './colormatch.js';
+import { addStockVideo, pickStock, stockOrientation, stockReady } from './stock.js';
 import { removeRange, removeRanges } from './ranges.js';
 import { fillerRanges, cutFillers } from './fillers.js';
 
@@ -116,6 +117,7 @@ export function timelineSummary(app, { maxCues = 1500, maxChars = 45000 } = {}) 
     playhead: +app.state.time.toFixed(2), tracks, clips, library, transcript: transcript.length ? transcript : undefined,
     markers: (p.markers || []).map((m) => ({ t: +m.t.toFixed(2), note: m.note })),
     loudness: p.settings.loudness || 'off',
+    stock_footage: Boolean(app.serverInfo?.stock),
   };
 }
 
@@ -147,6 +149,7 @@ export function describeOp(op, app) {
     case 'translate_captions': return op.mode === 'replace' ? `Translate the captions into ${LANG_LABEL[op.language]}` : `Add ${LANG_LABEL[op.language]} subtitles above the captions`;
     case 'cut_fillers': return 'Cut filler words (um, uh, you know, matlab) by their exact times';
     case 'outro': return `End with "${op.text}" for ${op.seconds} s and fade out`;
+    case 'stock_broll': return `Find a free stock video of “${op.query}” and show it at ${fmt(op.at)} for ${op.duration} s`;
     case 'match_color': return `Match the colour of every clip to the shot at ${fmt(op.at)}`;
     case 'make_shorts': return `Make ${op.shorts.length} vertical short${op.shorts.length === 1 ? '' : 's'} as new projects: ${op.shorts.map((x) => `“${x.title}” (${fmt(span(x.ranges))})`).join(', ')}`;
     case 'hook': return `Open with ${fmt(op.from)} to ${fmt(op.to)} as a hook, then the video from the start`;
@@ -519,6 +522,24 @@ export async function applyPlan(app, ops, { onStep = () => {}, onProgress = () =
           if (last) last.fadeOut = Math.max(last.fadeOut || 0, Math.min(len, clipLength(last) / 2));
           const snd = p.clips.filter((c) => audible(p, c));
           for (const c of snd) if (clipEnd(c) > end - 0.05) c.audioFadeOut = Math.max(c.audioFadeOut || 0, Math.min(len, clipLength(c) / 2));
+          break;
+        }
+        case 'stock_broll': {
+          if (!stockReady(app)) { done = false; note = 'Stock videos need a Pexels key on your server'; break; }
+          try {
+            const r = await app.api.stockSearch(op.query, stockOrientation(p));
+            const v = pickStock(r.videos || [], op.duration);
+            if (!v) { done = false; note = `No stock video found for “${op.query}”`; break; }
+            const id = await addStockVideo(app, v, { query: op.query });
+            const m = id && p.media[id];
+            if (!m) { done = false; note = 'The stock video couldn’t be added'; break; }
+            const track = topFreeVideoTrack(p, op.at, op.at + op.duration, 'B-roll');
+            const c = addClip(p, { mediaId: m.id, trackId: track.id, start: op.at, length: Math.min(op.duration, m.duration || op.duration) });
+            if (!c) { done = false; break; }
+            c.volume = 0; c.fadeIn = 0.2; c.fadeOut = 0.2;
+            if (m.width && m.height) { c.scale = +fillScale(m.width, m.height, p.settings.width, p.settings.height).toFixed(4); c.x = 0; c.y = 0; }
+            note = v.by ? `video by ${v.by} on Pexels` : 'from Pexels';
+          } catch (e) { done = false; note = e.message || 'Stock search failed'; }
           break;
         }
         case 'match_color': {

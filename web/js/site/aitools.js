@@ -10,6 +10,7 @@ export const TOOL_GROUPS = [
     ['Cut pauses and filler words', 'Removes silences, ums, uhs, matlab and yaani by their exact times.', 'Cut the pauses and the filler words'],
     ['Remove retakes', 'When a line is said twice, keeps the last good take.', 'Remove the lines I said twice and keep the best take'],
     ['Start with a hook', 'Copies your strongest line to the very start.', 'Start with my best line as a hook'],
+    ['Stock B-roll', 'Free stock shots over the moments you talk about something visual.', 'Add stock B-roll where I mention places and things'],
     ['Jump-cut zooms', 'A slight zoom on every other cut so it feels deliberate.', 'Zoom in on every other jump cut'],
   ] },
   { title: 'Shorts and highlights', tools: [

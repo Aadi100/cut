@@ -94,6 +94,12 @@ OPS: dict[str, dict[str, Any]] = {
     "outro": {"doc": "An ending: a big centred line for the last `seconds` (2-8), e.g. \"Thanks for watching\" or a next-video "
                      "tease (in the video's language), with the picture and sound fading out under it. text: max 60 characters.",
               "fields": {"text": ("text", 60), "seconds": ("num", 2, 8, 4)}},
+    "stock_broll": {"doc": "Only when the summary says stock_footage: true. Find a free stock video (Pexels) and show it over "
+                           "the main video from `at` for `duration` seconds as a cutaway; the speaker's sound keeps playing. "
+                           "query: 1-4 plain English words for what the shot shows (\"city traffic night\", \"coffee pour\"), "
+                           "matching what is being said then. Use for talking videos that need visuals; at most 6 per plan, "
+                           "on moments that name something visual. Prefer broll when the library already has a fitting file.",
+                    "fields": {"query": ("text", 60), "at": ("num", 0, 36000, 0), "duration": ("num", 1, 15, 3)}},
     "match_color": {"doc": "Make every video and picture clip match the colour (brightness, contrast, colour strength, warmth) "
                            "of the clip on screen at time `at`, so footage from different cameras or light looks like one "
                            "shoot. Use when asked to match colours or when clips look different; not together with look.",
@@ -279,6 +285,9 @@ def clean_ops(raw: Any, duration: float) -> list[dict]:
                 if not rs:
                     ok = False
                 op[name] = rs[:200]
+        if item["op"] == "stock_broll" and (not str(op.get("query") or "").strip()
+                                            or sum(1 for x in out if x["op"] == "stock_broll") >= 6):
+            ok = False
         if item["op"] == "broll" and not op.get("media"):
             ok = False
         if item["op"] == "hook" and not (0.5 <= op["to"] - op["from"] <= 20 and op["to"] <= duration + 0.5):

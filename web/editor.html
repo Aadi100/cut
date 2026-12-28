@@ -57,6 +57,7 @@
           <button data-filter="audio" role="tab">Audio</button>
           <button data-filter="image" role="tab">Pictures</button>
         </div>
+        <button id="btn-stock" class="btn small import-btn ghost" type="button" title="Free stock videos" aria-label="Free stock videos"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Stock videos</span></button>
         <button id="btn-import" class="btn small primary import-btn" title="Import files" aria-label="Import files"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Import</span></button>
         <input id="file-input" type="file" multiple accept="video/*,audio/*,image/*" hidden>
       </div>
@@ -279,6 +280,14 @@
   <p class="muted small">Projects save to your server a few seconds after each change, and the last 30 saves of each are kept. Upload a project's files to open it complete on another computer.</p>
   <div id="projects-list" class="pj-list"></div>
   <div class="dialog-actions"><button class="btn ghost" data-close>Close</button></div>
+</dialog>
+
+<dialog id="stock-dialog" class="dialog stock-dialog" aria-labelledby="stock-title">
+  <h3 id="stock-title">Free stock videos</h3>
+  <form id="stock-form" class="stock-form" role="search"><input id="stock-q" type="search" placeholder="What should the shot show? Like city at night" aria-label="Search stock videos" autocomplete="off" maxlength="80"><button class="btn primary" type="submit">Search</button></form>
+  <p id="stock-note" class="small muted" aria-live="polite"></p>
+  <div id="stock-grid" class="stock-grid"></div>
+  <div class="dialog-actions"><span class="tiny muted stock-credit">Videos from Pexels, free to use. Your server fetches them, so this page talks only to your server.</span><button id="stock-close" class="btn ghost" type="button">Done</button></div>
 </dialog>
 
 <dialog id="cloud-dialog" class="dialog narrow">

@@ -992,3 +992,35 @@ test('smart tools: match one clip, or all clips, to another clip’s colour', { 
   assert.equal(app.project.clips.find((x) => x.id === cb.id).fx, undefined);
   assert.equal(app.project.clips.find((x) => x.id === ca.id).fx, undefined);
 });
+
+test('stock videos window: explains when the server has no key, searches and adds one to the library', { skip: !JSDOM && 'jsdom not installed' }, async () => {
+  const { w, app, $ } = await boot();
+  $('#btn-stock').click();
+  assert.ok($('#stock-dialog').hasAttribute('open'));
+  assert.match($('#stock-note').textContent, /isn’t connected|Pexels key/);
+  app.serverInfo = { stock: true };
+  const fetched = [];
+  app.api = {
+    stockSearch: async (q, o) => ({ videos: [{ id: 5, duration: 14, by: 'Sana <b>K</b>', thumb: 'https://images.pexels.com/5.jpg', page: 'https://www.pexels.com/video/5/' }] }),
+    stockFile: async (id, name) => { fetched.push([id, name]); return new w.File(['x'], name, { type: 'video/mp4' }); },
+    stockThumbUrl: (u) => `/api/stock/thumb?u=${encodeURIComponent(u)}`,
+  };
+  app.probeFile = async () => ({ kind: 'video', duration: 14, width: 1920, height: 1080, hasAudio: false });
+  $('#stock-q').value = 'coffee pour';
+  $('#stock-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
+  for (let i = 0; i < 40 && !$('#stock-grid .stock-item'); i++) await new Promise((r) => setTimeout(r, 5));
+  const item = $('#stock-grid .stock-item');
+  assert.ok(item, 'a result shows');
+  assert.equal($('#stock-grid .stock-by').textContent, 'Sana <b>K</b>', 'names are shown as text');
+  assert.equal($('#stock-grid b'), null);
+  assert.match($('#stock-grid img').getAttribute('src'), /^\/api\/stock\/thumb\?u=https/, 'pictures come through your server');
+  item.click();
+  for (let i = 0; i < 60 && !item.classList.contains('added'); i++) await new Promise((r) => setTimeout(r, 5));
+  assert.ok(item.classList.contains('added'));
+  assert.deepEqual(fetched, [[5, 'coffee pour Pexels 5.mp4']]);
+  const m = Object.values(app.project.media).find((x) => x.credit);
+  assert.equal(m.credit.by, 'Sana <b>K</b>');
+  assert.equal(app.lastLabel, 'Add stock video');
+  $('#stock-close').click();
+  assert.equal($('#stock-dialog').hasAttribute('open'), false);
+});

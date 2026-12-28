@@ -20,6 +20,7 @@ from .jobs import RenderFailed, RenderQueue, ffmpeg_runner
 from .media import ProbeError, ext_of, parse_probe, run_ffprobe
 from .plans import TOOL, limits
 from .ai import AIError, Planner, translate_lines
+from .stock import Stock, StockError
 from .render import KINDS, ProjectError, build_command, check_project, measure_noise_floor, output_size
 
 LOCAL_USER = {"id": 0, "email": "local", "name": "Local", "effective_plan": "max", "is_admin": True, "plan": "max"}
@@ -79,6 +80,7 @@ class Service:
         self.db.update("proxies", {"status": "running"}, set={"status": "queued", "progress": 0}, many=True)
         self.proxy_runner = runner or ffmpeg_runner
         self.planner = Planner(self.s)
+        self.stock = Stock(self.s.pexels_key, self.s.data_dir / "stock")
         self._ai_calls: dict[int, list[float]] = {}
         self._proxy_wake = threading.Event()
         if autostart:
@@ -368,6 +370,24 @@ class Service:
         return out
 
     # ---- AI editing ------------------------------------------------------------------------------
+    def stock_search(self, u: dict, query: str, orientation: str = "") -> dict:
+        try:
+            return {"videos": self.stock.search(u["id"], query, orientation), "credit": "Videos from Pexels"}
+        except StockError as e:
+            raise UserError(str(e), e.status) from e
+
+    def stock_thumb(self, url: str):
+        try:
+            return self.stock.thumb(url)
+        except StockError as e:
+            raise UserError(str(e), e.status) from e
+
+    def stock_file(self, u: dict, video_id: int):
+        try:
+            return self.stock.file(u["id"], video_id)
+        except StockError as e:
+            raise UserError(str(e), e.status) from e
+
     def ai_plan(self, u: dict, instruction: str, summary: dict, history: list | None = None) -> dict:
         """An edit plan from DeepSeek for what the person typed or said (see app/ai.py)."""
         calls = [t for t in self._ai_calls.get(u["id"], []) if t > now() - 3600]

@@ -35,6 +35,7 @@ export function renderAi(doc, session) {
   const yes = (b, on, off) => (b ? on : off);
   kv.replaceChildren(...[
     ['Captions from speech', yes(info.captions, 'On', 'Off. You can still import SRT or VTT files.')],
+    ['Free stock videos', yes(info.stock, 'On (Pexels)', 'Off. Set PEXELS_API_KEY in the server’s .env to turn them on.')],
     ['Server exports', yes(info.render, 'On', 'Off. Exports run in your browser.')],
     ['Largest upload', `${info.max_upload_mb} MB`],
   ].flatMap(([k, v]) => [el(doc, 'dt', { text: k }), el(doc, 'dd', { text: v })]));

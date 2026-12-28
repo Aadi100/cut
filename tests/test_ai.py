@@ -181,3 +181,13 @@ def test_several_shorts_are_checked_and_capped():
     assert sh[1]["ranges"] == [[5.0, 30.0]] and len(sh[1]["title"]) == 60   # clamped to the video
     assert len(sh) == 5
     assert clean_ops([{"op": "make_shorts", "shorts": []}], 30) == []
+
+
+def test_stock_broll_needs_words_and_is_capped():
+    from app.ai import clean_ops
+    ops = clean_ops([{"op": "stock_broll", "query": "city at night", "at": 3, "duration": 4},
+                     {"op": "stock_broll", "query": "  ", "at": 5}]
+                    + [{"op": "stock_broll", "query": f"shot {i}", "at": i, "duration": 40} for i in range(9)], 60)
+    assert ops[0] == {"op": "stock_broll", "query": "city at night", "at": 3.0, "duration": 4.0}
+    assert len(ops) == 6
+    assert all(o["duration"] <= 15 for o in ops)

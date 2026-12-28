@@ -10,6 +10,16 @@ their code, look or names.
 
 ## What works now
 
+### Round 28: free stock videos (Pexels)
+
+- **Stock videos window:** the search button next to Import in the Media tab searches free Pexels videos in the
+  shape of your project. Pick one and it lands in your library with its maker's name kept.
+- **Stock B-roll by AI:** "add stock B-roll where I mention places and things" finds a fitting shot for each
+  moment and lays it over the talking video, muted, with soft edges.
+- Needs a free key from pexels.com/api in the server's `.env` (`PEXELS_API_KEY`). The key stays on the server,
+  and the server downloads the files (kept in a small cache) so the browser never needs it. Settings shows
+  whether stock videos are on.
+
 ### Round 27: colour match
 
 - **Match colour:** in a clip's Smart tools, pick another clip and press "Match this clip", or "Match all to

@@ -6,7 +6,7 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Body, Depends, FastAPI, File, Form, Header, Request, Response, UploadFile
+from fastapi import Body, Depends, FastAPI, File, Form, Header, Query, Request, Response, UploadFile
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -115,7 +115,7 @@ def create_app(svc: Service | None = None) -> FastAPI:
         s = S().s
         return {"name": "Radixyn Cut", "version": __version__, "render": s.render_enabled, "open": s.open_server,
                 "signup": s.allow_signup and not s.open_server, "max_upload_mb": s.max_upload_mb,
-                "captions": S().asr is not None, "ai": S().planner.ready}
+                "captions": S().asr is not None, "ai": S().planner.ready, "stock": S().stock.ready}
 
     signups: dict[str, list[float]] = {}
 
@@ -244,6 +244,22 @@ def create_app(svc: Service | None = None) -> FastAPI:
     @app.post("/api/ai/listen")
     def ai_listen(file: UploadFile = File(...), language: str = Form("auto"), u: dict = Depends(user)):
         return S().ai_listen(u, file.filename or "voice.webm", file.file, language)
+
+    # ---- free stock footage (Pexels) ------------------------------------------------------------
+    @app.get("/api/stock/videos")
+    def stock_search(q: str = "", orientation: str = "", u: dict = Depends(user)):
+        return S().stock_search(u, q, orientation)
+
+    @app.get("/api/stock/thumb")
+    def stock_thumb(u_: str = Query("", alias="u"), u: dict = Depends(user)):
+        data, kind = S().stock_thumb(u_)
+        return Response(data, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
+
+    @app.get("/api/stock/videos/{video_id}/file")
+    def stock_file(video_id: int, u: dict = Depends(user)):
+        path, info = S().stock_file(u, video_id)
+        return FileResponse(path, media_type="video/mp4", filename=f"Pexels {info['id']}.mp4",
+                            headers={"X-Credit": (f"Video by {info['by']} on Pexels" if info["by"] else "Video from Pexels").encode("ascii", "ignore").decode()})
 
     # ---- automatic captions --------------------------------------------------------------------
     @app.post("/api/transcribe")
