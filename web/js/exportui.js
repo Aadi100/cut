@@ -93,6 +93,7 @@ function syncDialog(app) {
   st.gifWidth = Number($('#ex-gif-width').value); st.gifFps = Number($('#ex-gif-fps').value);
   document.querySelectorAll('#ex-kind [data-kind]').forEach((b) => { const on = b.dataset.kind === st.kind; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   document.querySelectorAll('#export-dialog [data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(st.kind); });
+  document.querySelectorAll('#ex-also input').forEach((i) => i.closest('label').classList.toggle('same', i.value === st.preset));
   $('#ex-size-wrap').hidden = st.kind !== 'video' || st.preset !== 'project';
   // which engines can make this kind
   const can = {
@@ -188,6 +189,29 @@ async function runFromDialog(app) {
     exportFinished(app, blob, `${name}.${ext}`);
     a.click();
     app.commit('Export');
+    // more shapes of the same video, each cropped to fill its frame
+    const extras = st.kind === 'video' ? alsoMake(st.preset) : [];
+    const made = [];
+    for (const [i, key] of extras.entries()) {
+      const pr = EXPORT_PRESETS[key];
+      $('#ex-progress').hidden = false;
+      const sub = ({ stage: s2, progress, eta }) => onProgress({ stage: `${pr.label} (${i + 1} of ${extras.length}): ${s2}`, progress, eta });
+      const extra = await runExport(engine, structuredClone(app.project), app.getFile, app.api, {
+        kind: 'video', ducks: duckMap(app.project, app.peaksOf), signal: app.exportAbort.signal, onProgress: sub,
+        quality: pr.quality || $('#ex-quality').value, maxHeight: null, frame: { width: pr.width, height: pr.height, fit: 'fill' },
+        gif: {}, format: st.audio,
+      });
+      const file = `${name}-${SHAPE_SUFFIX[key] || key}.mp4`;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(extra); link.download = file;
+      document.body.appendChild(link); link.click(); link.remove();
+      recordExport({ file, project: app.project.name, projectId: app.project.id, kind: 'video', size: extra.size });
+      made.push(file);
+    }
+    if (made.length) {
+      $('#ex-progress').hidden = true;
+      $('#ex-result-text').textContent += ` Also saved: ${made.join(', ')}.`;
+    }
   } catch (e) {
     if (e instanceof Cancelled || e.name === 'Cancelled') stage.textContent = 'Cancelled';
     else { stage.textContent = `Export failed: ${e.message}`; console.error(e); }
@@ -195,6 +219,13 @@ async function runFromDialog(app) {
     app.exportAbort = null;
     $('#ex-start').disabled = false;
   }
+}
+
+const SHAPE_SUFFIX = { vertical: 'vertical', square: 'square', portrait: 'portrait', youtube: '16x9' };
+
+/** The extra shapes ticked under "Also make", without the one being exported anyway. */
+function alsoMake(main) {
+  return [...document.querySelectorAll('#ex-also input:checked')].map((x) => x.value).filter((k) => k !== main && EXPORT_PRESETS[k]?.width);
 }
 
 function safeName(s) { return (s || 'video').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 80) || 'video'; }

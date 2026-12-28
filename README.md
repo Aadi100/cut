@@ -10,6 +10,13 @@ their code, look or names.
 
 ## What works now
 
+### Round 33: every shape in one export
+
+- **Also make:** under the export settings, tick the other shapes you want (9:16 for Shorts, Reels and TikTok,
+  1:1, 4:5, 16:9). One press of Export makes the main video and then each extra shape, cropped to fill its
+  frame, and saves them with the shape in the file name.
+- The DeepSeek quality check has cases for several shorts, colour match, stock B-roll and camera switching.
+
 ### Round 32: edit history
 
 - **History button (next to Undo and Redo):** every change you can undo, by name, newest first ("Cut words",

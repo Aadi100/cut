@@ -1094,3 +1094,22 @@ test('edit history lists changes by name and jumps back and forward several at o
   app.openHistory();
   assert.deepEqual(rows(), ['done:Rename again', 'done:Rename', 'done:Add a.mp4'], 'a new change drops what was undone');
 });
+
+test('export: "Also make" offers the other shapes, not the one being exported', { skip: !JSDOM && 'jsdom not installed' }, async () => {
+  const { w, app, $ } = await boot();
+  w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, val) => { t[k] = val; return true; } });
+  w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  const { addMedia, addClip } = await import('../js/model.js');
+  const am = addMedia(app.project, { kind: 'video', name: 'a.mp4', duration: 5, width: 1920, height: 1080 });
+  addClip(app.project, { mediaId: am.id });
+  app.available.add(am.id);
+  app.commit('Add');
+  await app.openExport();
+  const pre = $('#ex-preset');
+  pre.value = 'vertical'; pre.dispatchEvent(new w.Event('change'));
+  const shown = () => [...w.document.querySelectorAll('#ex-also label')].filter((l) => !l.classList.contains('same')).map((l) => l.querySelector('input').value);
+  assert.deepEqual(shown(), ['square', 'portrait', 'youtube']);
+  assert.equal($('#ex-also').hidden, false);
+  w.document.querySelector('#ex-kind [data-kind="gif"]').click();
+  assert.equal($('#ex-also').hidden, true, 'only for videos');
+});

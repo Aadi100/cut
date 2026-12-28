@@ -166,6 +166,19 @@ CASES = [
     ("Review my edit and fix what is weak", summary(),
      lambda p: (min(100, 25 * len({o["op"] for o in p["ops"]} & {"remove_ranges", "add_captions", "emphasize", "hook", "loudness", "fix_voice"})),
                 f"steps: {', '.join(o['op'] for o in p['ops']) or 'none'}; say: {p['say'][:60]!r}")),
+    ("Make 3 vertical shorts from the best moments", summary(),
+     lambda p: ((50 if ops_named(p, "make_shorts") else 0)
+                + (50 if any(2 <= len(o["shorts"]) <= 5 and all(10 <= sum(b - a for a, b in s["ranges"]) <= 70 for s in o["shorts"])
+                             for o in ops_named(p, "make_shorts")) else 0),
+                f"steps: {', '.join(o['op'] for o in p['ops']) or 'none'}")),
+    ("Match the colours of all my clips to the first shot", summary(), expect("match_color")),
+    ("Add stock B-roll where I mention places and food", summary(stock_footage=True),
+     lambda p: ((60 if ops_named(p, "stock_broll") else 0)
+                + (40 if ops_named(p, "stock_broll") and all(1 <= len(o["query"].split()) <= 5 for o in ops_named(p, "stock_broll")) else 0),
+                f"queries: {[o['query'] for o in ops_named(p, 'stock_broll')]}")),
+    ("Switch the cameras to whoever is talking", summary(clips=summary()["clips"] + [
+        {"id": "clp_2", "track": "trk_v2", "start": 0, "end": DUR, "kind": "video", "file": "guest-cam.mp4", "sound": "voice"}]),
+     expect("switch_speakers")),
     ("make it better", summary(), lambda p: (100 if p["ops"] or "?" in p["say"] else 0, f"{len(p['ops'])} steps; say: {p['say'][:60]!r}")),
 ]
 
