@@ -6,6 +6,7 @@ import {
   trackKindFor, validate, toFrame, findTrack, uid, isFree, nextFreeStart, clipLength, sourceTime, timeOfSource,
 } from './model.js';
 import { fillScale } from './compose.js';
+import { bindScript, markScriptNow, renderScript } from './script.js';
 import { ANIM_PROPS, EASES, MOTIONS, applyMotion, clearKeys, hasKeys, isAnimated, keyAt, keyTimes, setEaseAt, setKey, toggleKey, valueAt } from './keys.js';
 import { Timeline } from './timeline.js';
 import { Player } from './player.js';
@@ -89,7 +90,7 @@ class App {
     this.state.previewSize = PREVIEW_SIZES[localStorage.getItem('rcut.preview')] ? localStorage.getItem('rcut.preview') : 'good';
     this.player = new Player($('#preview'), this.store, () => this.project, {
       maxPreviewWidth: PREVIEW_SIZES[this.state.previewSize].width,
-      onTime: (t) => { this.state.time = t; this._time(); this.timeline.updatePlayhead(); if (this.player.playing) this.timeline.follow(); markCurrentCue(this); this._syncAnimFields(); },
+      onTime: (t) => { this.state.time = t; this._time(); this.timeline.updatePlayhead(); if (this.player.playing) this.timeline.follow(); markCurrentCue(this); markScriptNow(this); this._syncAnimFields(); },
       onState: (playing) => { $('#btn-play').classList.toggle('playing', playing); $('#btn-play').title = playing ? 'Pause (Space)' : 'Play (Space)'; },
     });
     this.player.urlFor = (m) => previewUrl(this, m);
@@ -180,6 +181,7 @@ class App {
     if (!light) { this._renderBin(); this._renderInspector(); this.player.sync(); this._syncCopiesToggle(); }
     else this._renderInspector();
     if (this.state.tab === 'effects') renderLooks(this);
+    if (this.state.tab === 'script' && !light) renderScript(this);
     this.player.selectedId = this.state.selection.size === 1 ? [...this.state.selection][0] : null;
     this.player.applyEq?.();
     this.player.requestDraw();
@@ -431,6 +433,7 @@ class App {
     renderTextTab(this);
     renderCaptionsTab(this);
     bindCaptionsTab(this);
+    bindScript(this);
     this._bindPreviewDrag();
     this._bindKeys();
     this._bindSound();
@@ -448,6 +451,7 @@ class App {
     $$('.tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
     $$('.tab-page').forEach((pg) => { pg.hidden = pg.dataset.page !== tab; });
     if (tab === 'captions') renderCaptionsTab(this);
+    if (tab === 'script') renderScript(this);
     if (tab === 'effects') renderEffectsTab(this);
     if (tab === 'brand') { renderTemplates(this); renderBrandTab(this); }
   }

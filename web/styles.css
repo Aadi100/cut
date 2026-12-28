@@ -63,7 +63,7 @@ body { display: grid; grid-template-rows: 52px minmax(0, 1fr) 5px var(--tl-h); h
 .bin-none { grid-column: 1 / -1; color: var(--text-3); font-size: 12px; padding: 8px 0; }
 
 /* ---- library tabs -------------------------------------------------------------------------- */
-.tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); flex: none; }
+.tabs { display: flex; gap: 1px; padding: 8px 6px 0; border-bottom: 1px solid var(--line); flex: none; }
 .tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; border: 0; background: none;
   color: var(--text-3); cursor: pointer; font-weight: 500; font-size: 12.5px; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .12s; }
 .tab svg { width: 15px; height: 15px; }
@@ -376,7 +376,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); backgrou
 .keys td:first-child { white-space: nowrap; width: 42%; }
 
 /* ---- effects tab: transitions and looks ------------------------------------------------------ */
-.tab { min-width: 0; padding: 0 2px; flex-direction: column; gap: 3px; height: 50px; font-size: 11px; }
+.tab { min-width: 0; padding: 0 1px; flex-direction: column; gap: 3px; height: 50px; font-size: 10.5px; letter-spacing: -.01em; white-space: nowrap; }
 .tab svg { width: 17px; height: 17px; }
 .page-hint.flush { margin: 0; }
 .tr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -674,3 +674,35 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); backgrou
 .small-screen h2 { margin: 0; font-size: 20px; }
 .small-screen p { margin: 0; max-width: 420px; color: var(--text-2); font-size: 14px; line-height: 1.55; }
 @media (max-width: 1279px) { .small-screen { display: grid; } }
+
+/* ---- script tab: edit by deleting words ------------------------------------------------------- */
+.script-page { overflow: hidden; }
+.script-head { flex: none; padding: 12px 12px 8px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+.script-hint { margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.45; }
+.script-tools { display: flex; align-items: center; gap: 8px; }
+.script-tools[hidden] { display: none; }
+.script-find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border-radius: var(--r-sm);
+  background: var(--s1); border: 1px solid var(--line); }
+.script-find:focus-within { border-color: var(--accent); }
+.script-find svg { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--text-3); stroke-width: 2; }
+.script-find input { flex: 1; min-width: 0; border: 0; background: none; padding: 0; font-size: 12.5px; outline: none; }
+.script-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 18px; font-size: 14.5px; line-height: 1.85; user-select: none;
+  cursor: text; outline: none; }
+.script-body:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.script-para { margin: 0 0 12px; }
+.tk { border-radius: 4px; padding: 1px 1px; transition: background .08s; }
+.tk.w:hover { background: var(--s4); }
+.tk.pause { display: inline-block; font-size: 10.5px; line-height: 16px; padding: 0 6px; border-radius: 9px; vertical-align: 1px;
+  background: var(--s3); color: var(--text-3); font-variant-numeric: tabular-nums; cursor: pointer; }
+.tk.hit { background: rgba(240, 180, 60, .22); box-shadow: inset 0 -2px 0 rgba(240, 180, 60, .7); }
+.tk.now { color: var(--accent); }
+.tk.sel { background: var(--accent); color: #fff; }
+.tk.sel.pause { color: #fff; }
+.script-empty { margin: 24px 6px; text-align: center; display: grid; gap: 8px; justify-items: center; }
+.script-empty b { font-size: 13.5px; }
+.script-empty p { margin: 0 0 6px; color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
+.script-bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--s3); }
+.script-bar[hidden] { display: none; }
+.script-bar b { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.script-bar kbd { font-family: var(--mono); font-size: 10px; opacity: .8; margin-left: 4px; }
+@media (prefers-reduced-motion: reduce) { .tk { transition: none; } }

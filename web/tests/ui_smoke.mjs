@@ -921,3 +921,45 @@ test('captions panel: key words by hand; ask bar remembers recent requests', { s
   $('#ask-input').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowUp' }));
   assert.equal($('#ask-input').value, 'make the intro snappier');
 });
+
+test('script tab: delete words to cut the video, find a word and cut every one, undo brings them back', { skip: !JSDOM && 'jsdom not installed' }, async () => {
+  const { w, app, $ } = await boot();
+  const { addMedia, addClip, addCaptionsClip, projectDuration } = await import('../js/model.js');
+  app.showTab('script');
+  assert.match($('#script-body').textContent, /No words yet/);
+  $('#script-body [data-script-go]').click();
+  assert.equal(app.state.tab, 'captions', 'the empty state leads to making captions');
+  const v = addMedia(app.project, { kind: 'video', name: 'talk.mp4', duration: 12, width: 1920, height: 1080, hasAudio: true });
+  addClip(app.project, { mediaId: v.id });
+  const W = (text, start, end) => ({ text, start, end });
+  addCaptionsClip(app.project, { cues: [
+    { start: 0.5, end: 3, text: 'So um today we', words: [W('So', 0.5, 0.8), W('um', 0.9, 1.3), W('today', 1.4, 1.8), W('we', 1.9, 2.1)] },
+    { start: 5, end: 7, text: 'test it um now', words: [W('test', 5, 5.4), W('it', 5.5, 5.7), W('um', 5.8, 6.1), W('now', 6.2, 6.6)] },
+  ], style: {} });
+  app.commit('Add captions');
+  app.showTab('script');
+  const words = () => [...w.document.querySelectorAll('#script-body .tk.w')].map((x) => x.textContent).join(' ');
+  assert.equal(words(), 'So um today we test it um now');
+  assert.ok($('#script-body .tk.pause'), 'the long gap shows as a pause');
+  const full = projectDuration(app.project);
+  // click a word: it jumps there and selects it; the bar shows what goes
+  const um = w.document.querySelector('#script-body .tk.w[data-i="1"]');
+  um.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, button: 0 }));
+  assert.ok(um.classList.contains('sel'));
+  assert.equal($('#script-bar').hidden, false);
+  assert.match($('#script-bar b').textContent, /1 word/);
+  // Delete inside the script cuts the word, not the selected clip
+  $('#script-body').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+  assert.equal(words(), 'So today we test it um now');
+  assert.ok(projectDuration(app.project) < full - 0.4);
+  assert.equal(app.project.clips.filter((c) => c.type !== 'captions').length, 2, 'the video is split around the cut');
+  // find and cut all
+  const find = $('#script-find');
+  find.value = 'um'; find.dispatchEvent(new w.Event('input'));
+  assert.match($('#script-count').textContent, /1 word/);
+  $('#script-cut-hits').click();
+  assert.equal(words(), 'So today we test it now');
+  app.undo(); app.undo();
+  assert.equal(words(), 'So um today we test it um now');
+  assert.ok(Math.abs(projectDuration(app.project) - full) < 1e-6);
+});

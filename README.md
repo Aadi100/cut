@@ -10,6 +10,14 @@ their code, look or names.
 
 ## What works now
 
+### Round 26: edit by text
+
+- **Script tab:** captions made from speech show as a script, one paragraph per stretch of talking, with grey marks
+  for pauses. Select words (click, drag, Shift+click or Shift+arrow keys) or a pause, press Delete, and that
+  stretch leaves the picture, the sound and the captions together, as one undo step. Find a word, like
+  "basically", to see every time it's said and cut them all. Click a word to jump there; the word being heard
+  lights up while it plays.
+
 ### Version 0.25: an AI tools page, and several shorts at once
 
 - **AI tools page (`/app/ai`):** every AI ability in one place, grouped (tighten a talking video, shorts and
