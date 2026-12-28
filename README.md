@@ -10,6 +10,13 @@ their code, look or names.
 
 ## What works now
 
+### Round 36: auto zoom for screen recordings
+
+- **Auto zoom:** in a video clip's Smart tools (or "zoom in where things happen on my screen recording" to the
+  AI), the picture zooms in wherever something small changes on screen, like typing, a click or a menu, and
+  eases back out when the whole page changes or things go quiet. Nearby moments pan from one to the next. The
+  result is ordinary size and position keyframes, so you can fine-tune them and server exports match.
+
 ### Round 35: what's new, and a real check of camera switching
 
 - **New in Radixyn Cut:** the dashboard shows the newest features once per browser, each with a "Try it" link

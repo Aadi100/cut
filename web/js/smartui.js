@@ -7,6 +7,7 @@ import { findPauses, cutPauses, evenVolumes, findBeats, clipBeats, fitToBeats, c
 import { loadMediabunny } from './export.js';
 import { matchable, matchColors } from './colormatch.js';
 import { cameraGroup, switchToSpeaker } from './multicam.js';
+import { applyZoomPlan, zoomPlan } from './autozoom.js';
 
 const PAUSES = { short: { label: 'Short', min: 0.4 }, normal: { label: 'Normal', min: 0.7 }, long: { label: 'Long', min: 1.2 } };
 
@@ -63,6 +64,10 @@ export function smartCardHtml(app, c) {
     rows.push(`<div class="smart-row"><div class="smart-head"><b>Auto reframe</b><span>${wider ? 'Follows the action' : 'Fits already'}</span></div>
       ${wider ? `<button class="btn small wide" data-smart="reframe"${m.kind === 'video' ? '' : ' disabled'}>${m.kind === 'video' ? 'Fill the frame and follow the action' : 'Works on videos'}</button>`
         : '<p class="card-hint">For an upright video from wide footage, use the Vertical short template first, then reframe each clip here.</p>'}</div>`);
+  }
+  if (m.kind === 'video') {
+    rows.push(`<div class="smart-row"><div class="smart-head"><b>Auto zoom</b><span>For screen recordings</span></div>
+      <button class="btn small wide" data-smart="autozoom" title="Zooms in where something small changes, like typing or a click, and back out when the page changes">Zoom in where things happen</button></div>`);
   }
   const cams = cameraGroup(p, c);
   if (cams.length >= 2) {
@@ -122,6 +127,7 @@ export function bindSmartCard(app, box, c, rebuild) {
       app.toast(`${n} clip${n === 1 ? '' : 's'} on ${track.name} now change on the beat.`);
     }
     if (what === 'reframe') await autoReframe(app, c);
+    if (what === 'autozoom') { await autoZoom(app, c, app.sampleFrames || sampleFrames); return; }
     if (what === 'multicam') {
       const r = switchToSpeaker(p, cameraGroup(p, c), app.peaksOf);
       if (!r) { app.toast('Still reading the sound of each camera. Try again in a moment.'); return; }
@@ -143,6 +149,28 @@ export function bindSmartCard(app, box, c, rebuild) {
       } catch { busy.remove?.(); app.toast('Couldn’t read the pictures for colour matching.'); }
     }
   }));
+}
+
+/** Zoom a screen recording in where small things happen. Returns how many zooms; records one undo step. */
+export async function autoZoom(app, c, sample = sampleFrames, { commit = true, quiet = false } = {}) {
+  const file = await app.getFile(c.mediaId);
+  if (!file) { if (!quiet) app.toast('The file for this clip is missing. Import it again.'); return 0; }
+  const busy = quiet ? null : app.toast('Watching the screen for where things happen…', 0);
+  busy?.classList?.add('busy');
+  try {
+    const step = Math.max(0.25, (c.out - c.in) / 600);
+    const times = [];
+    for (let t = c.in; t <= c.out - 0.01; t += step) times.push(+t.toFixed(3));
+    const frames = await sample(file, times);
+    if (frames.length < 3) throw new Error('no frames');
+    const n = applyZoomPlan(app.project, c, zoomPlan(frames));
+    if (n && commit) app.commit('Auto zoom');
+    if (!quiet) app.toast(n ? `Added ${n} zoom${n === 1 ? '' : 's'} where things happen on screen. They're keyframes, so you can fine-tune them.` : 'No small, steady changes found to zoom in on.', 5000);
+    return n;
+  } catch {
+    if (!quiet) app.toast('This browser couldn’t read frames from that video. Try Chrome or Edge.', 6000);
+    return 0;
+  } finally { busy?.remove?.(); }
 }
 
 /** The video track with the most pictures and videos over a stretch of time. */

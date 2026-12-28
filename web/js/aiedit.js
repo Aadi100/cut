@@ -20,7 +20,7 @@ export { removeRange, removeRanges, fillerRanges, cutFillers };
 import { barFiles, placeProgress } from './progress.js';
 import { audible, soundType } from './audio.js';
 import { findPauses, cutPauses, evenVolumes, findBeats, clipBeats, fitToBeats, findShots, motionWord } from './smart.js';
-import { autoReframe, busiestVideoTrack, sampleFrames, sampleColor } from './smartui.js';
+import { autoReframe, autoZoom, busiestVideoTrack, sampleFrames, sampleColor } from './smartui.js';
 import { autoCaptions } from './captions.js';
 
 const EPS = 1e-6;
@@ -150,6 +150,7 @@ export function describeOp(op, app) {
     case 'translate_captions': return op.mode === 'replace' ? `Translate the captions into ${LANG_LABEL[op.language]}` : `Add ${LANG_LABEL[op.language]} subtitles above the captions`;
     case 'cut_fillers': return 'Cut filler words (um, uh, you know, matlab) by their exact times';
     case 'outro': return `End with "${op.text}" for ${op.seconds} s and fade out`;
+    case 'auto_zoom': return `Zoom in where things happen on screen in the clip at ${fmt(op.at)}`;
     case 'switch_speakers': return 'Switch the cameras to whoever is talking';
     case 'stock_broll': return `Find a free stock video of “${op.query}” and show it at ${fmt(op.at)} for ${op.duration} s`;
     case 'match_color': return `Match the colour of every clip to the shot at ${fmt(op.at)}`;
@@ -524,6 +525,13 @@ export async function applyPlan(app, ops, { onStep = () => {}, onProgress = () =
           if (last) last.fadeOut = Math.max(last.fadeOut || 0, Math.min(len, clipLength(last) / 2));
           const snd = p.clips.filter((c) => audible(p, c));
           for (const c of snd) if (clipEnd(c) > end - 0.05) c.audioFadeOut = Math.max(c.audioFadeOut || 0, Math.min(len, clipLength(c) / 2));
+          break;
+        }
+        case 'auto_zoom': {
+          const c = visualAt(p, op.at);
+          if (!c || p.media[c.mediaId]?.kind !== 'video') { done = false; note = 'No video there'; break; }
+          const n = await autoZoom(app, c, app.sampleFrames || sampleFrames, { commit: false, quiet: true });
+          done = n > 0; note = n ? `${n} zoom${n === 1 ? '' : 's'}` : 'Nothing small and steady to zoom in on';
           break;
         }
         case 'switch_speakers': {

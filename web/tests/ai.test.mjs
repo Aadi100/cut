@@ -467,3 +467,17 @@ test('the AI can cut a two-camera podcast to whoever is talking', async () => {
   const none = await applyPlan(one.app, [{ op: 'switch_speakers' }]);
   assert.equal(none[0].done, false);
 });
+
+test('the AI can zoom a screen recording in where things happen', async () => {
+  const { p, c, app } = setup();
+  app.getFile = async () => 'file';
+  app.sampleFrames = async (file, times) => times.map((t) => {
+    const g = new Uint8Array(96 * 54).fill(40);
+    if (t >= 5 && t < 12) for (let x = 10; x < 18; x++) for (let y = 8; y < 11; y++) g[y * 96 + x] = Math.round(t * 4) % 2 ? 255 : 0;
+    return { t, gray: g, w: 96, h: 54 };
+  });
+  const res = await applyPlan(app, [{ op: 'auto_zoom', at: 3 }]);
+  assert.ok(res[0].done, res[0].note);
+  assert.ok(c.keys.scale.some((k) => k[1] > 1.3));
+  assert.deepEqual(validate(p), []);
+});

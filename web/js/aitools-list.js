@@ -6,6 +6,7 @@ export const TOOL_GROUPS = [
     ['Remove retakes', 'When a line is said twice, keeps the last good take.', 'Remove the lines I said twice and keep the best take'],
     ['Start with a hook', 'Copies your strongest line to the very start.', 'Start with my best line as a hook'],
     ['Stock B-roll', 'Free stock shots over the moments you talk about something visual.', 'Add stock B-roll where I mention places and things'],
+    ['Zoom on screen recordings', 'Zooms in where you type or click, and back out when the page changes.', 'Zoom in where things happen on my screen recording'],
     ['Podcast camera switching', 'With a camera and mic per person, the picture follows whoever talks.', 'Switch the cameras to whoever is talking'],
     ['Jump-cut zooms', 'A slight zoom on every other cut so it feels deliberate.', 'Zoom in on every other jump cut'],
   ] },
