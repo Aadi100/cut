@@ -27,6 +27,7 @@ export const TOOL_GROUPS = [
   { title: 'Look and feel', tools: [
     ['Fast YouTube edit', 'Tighter speech, bold captions, zooms, sound effects and music.', 'Make it a fast YouTube style edit with sound effects'],
     ['Colour look', 'A warm, cool, cinematic or punchy look on every clip.', 'Give it a warm cinematic look'],
+    ['Match colours', 'Footage from two cameras or different light looks like one shoot.', 'Match the colour of every clip to the first shot'],
     ['Transitions', 'A transition on every cut.', 'Add smooth transitions on every cut'],
     ['Progress bar', 'A bar that fills as the video plays.', 'Add a progress bar along the bottom'],
     ['Outro', 'A closing line and a fade at the end.', 'End with "Thanks for watching" and fade out'],

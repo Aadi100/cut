@@ -10,6 +10,13 @@ their code, look or names.
 
 ## What works now
 
+### Round 27: colour match
+
+- **Match colour:** in a clip's Smart tools, pick another clip and press "Match this clip", or "Match all to
+  this" to give every picture clip this clip's colour. It compares a few small frames of each (brightness,
+  contrast, colour strength and warmth) and sets the normal Colour sliders, so you can still fine-tune them.
+  The AI can do it too: "match the colours of all my clips".
+
 ### Round 26: edit by text
 
 - **Script tab:** captions made from speech show as a script, one paragraph per stretch of talking, with grey marks

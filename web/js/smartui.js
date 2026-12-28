@@ -5,9 +5,12 @@ import { clipEnd, isGenerated } from './model.js';
 import { soundType, audible } from './audio.js';
 import { findPauses, cutPauses, evenVolumes, findBeats, clipBeats, fitToBeats, columnActivity, busiestCentre, smoothPath, reframeClip } from './smart.js';
 import { loadMediabunny } from './export.js';
+import { matchable, matchColors } from './colormatch.js';
 
 const PAUSES = { short: { label: 'Short', min: 0.4 }, normal: { label: 'Normal', min: 0.7 }, long: { label: 'Long', min: 1.2 } };
 
+const esc = (x) => String(x).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const fmt = (s) => (s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
 
 /** Beat times on the timeline from every music clip whose beat has been found (for snapping and marks). */
@@ -60,6 +63,14 @@ export function smartCardHtml(app, c) {
       ${wider ? `<button class="btn small wide" data-smart="reframe"${m.kind === 'video' ? '' : ' disabled'}>${m.kind === 'video' ? 'Fill the frame and follow the action' : 'Works on videos'}</button>`
         : '<p class="card-hint">For an upright video from wide footage, use the Vertical short template first, then reframe each clip here.</p>'}</div>`);
   }
+  const others = (m.kind === 'video' || m.kind === 'image') ? matchable(p).filter((x) => x.id !== c.id) : [];
+  if (others.length) {
+    const opts = others.sort((a, b) => a.start - b.start).map((x) => `<option value="${esc(x.id)}">${esc(p.media[x.mediaId]?.name || 'Clip')} at ${clock(x.start)}</option>`).join('');
+    rows.push(`<div class="smart-row"><div class="smart-head"><b>Match colour</b><span>${others.length + 1} picture clips</span></div>
+      <label class="field-col"><span>Look like</span><select data-matchref aria-label="Clip to match">${opts}</select></label>
+      <div class="beat-row"><button class="btn small" data-smart="matchthis">Match this clip</button>
+        <button class="btn small" data-smart="matchall" title="Every other picture clip takes this clip's colour">Match all to this</button></div></div>`);
+  }
   if (!rows.length) return '';
   return `<section class="insp-card" data-card="smart"><h4>Smart tools</h4>${rows.join('')}</section>`;
 }
@@ -105,6 +116,19 @@ export function bindSmartCard(app, box, c, rebuild) {
       app.toast(`${n} clip${n === 1 ? '' : 's'} on ${track.name} now change on the beat.`);
     }
     if (what === 'reframe') await autoReframe(app, c);
+    if (what === 'matchthis' || what === 'matchall') {
+      const ref = what === 'matchthis' ? box.querySelector('[data-matchref]')?.value : c.id;
+      const ids = what === 'matchthis' ? [c.id] : matchable(p).map((x) => x.id);
+      const busy = app.toast('Comparing the colours…', 0);
+      busy.classList?.add('busy');
+      try {
+        const n = await matchColors(app, ref, ids, { sample: app.sampleColor || sampleColor });
+        busy.remove?.();
+        if (!n) { app.toast('Couldn’t read the pictures. Import the files again and try once more.'); return; }
+        app.commit('Match colour');
+        app.toast(`${n === 1 ? 'The clip now matches' : `${n} clips now match`}. The values are in Colour, so you can fine-tune them. Undo puts them back.`, 5000);
+      } catch { busy.remove?.(); app.toast('Couldn’t read the pictures for colour matching.'); }
+    }
   }));
 }
 
@@ -156,6 +180,18 @@ export async function autoReframe(app, c, sample = sampleFrames, { commit = true
 }
 
 /** Small grey frames at the given source times, read with Mediabunny (decodes only what's needed). */
+/** Frames for colour work: a picture file gives itself once; a video gives sampleFrames. */
+export async function sampleColor(file, times, m) {
+  if (m?.kind !== 'image') return sampleFrames(file, times);
+  const bmp = await createImageBitmap(file);
+  const w = 96; const h = Math.max(8, Math.round((96 * bmp.height) / bmp.width));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
+  return [{ t: 0, w, h, rgba: ctx.getImageData(0, 0, w, h).data }];
+}
+
 export async function sampleFrames(file, times) {
   const mb = await loadMediabunny();
   const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS });
@@ -173,7 +209,7 @@ export async function sampleFrames(file, times) {
     const d = ctx.getImageData(0, 0, w, h).data;
     const gray = new Uint8Array(w * h);
     for (let k = 0, j = 0; k < gray.length; k++, j += 4) gray[k] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
-    out.push({ t, gray, w, h });
+    out.push({ t, gray, w, h, rgba: new Uint8ClampedArray(d) });
   }
   return out;
 }

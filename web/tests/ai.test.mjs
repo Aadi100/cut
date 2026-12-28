@@ -403,3 +403,19 @@ test('several shorts become vertical copies of the project, each cut to its part
   const off = await applyPlan(setup().app, [{ op: 'make_shorts', shorts: [{ title: 'A', ranges: [[0, 5]] }] }]);
   assert.match(off[0].note, /server/);
 });
+
+test('the AI can match every clip to the colour of the shot at a time', async () => {
+  const { p, c, broll, app } = setup();
+  const b = addClip(p, { mediaId: broll.id, start: 30, length: 5 });
+  app.getFile = async (id) => id;
+  app.sampleColor = async (file, times) => times.map(() => {
+    const d = new Uint8ClampedArray(400 * 4);
+    for (let i = 0; i < d.length; i += 4) { const v = file === c.mediaId ? 150 : 70; d[i] = v + (i % 37); d[i + 1] = v; d[i + 2] = v - 20; d[i + 3] = 255; }
+    return { rgba: d };
+  });
+  assert.match(describeOp({ op: 'match_color', at: 2 }), /shot at 2 s/);
+  const res = await applyPlan(app, [{ op: 'match_color', at: 2 }]);
+  assert.ok(res[0].done, res[0].note);
+  assert.equal(c.fx, undefined, 'the shot at 0:02 is the reference');
+  assert.ok(b.fx.brightness > 10, JSON.stringify(b.fx));
+});

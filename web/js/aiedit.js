@@ -10,6 +10,7 @@ import { TITLE_PRESETS, CAPTION_PRESETS, isRtl, markKeyWords } from './text.js';
 import { SFX, SFX_PEAK, sfxFile, sfxFileName } from './sfx.js';
 import { exportStill } from './export.js';
 import { fillScale } from './compose.js';
+import { matchable, matchColors } from './colormatch.js';
 import { removeRange, removeRanges } from './ranges.js';
 import { fillerRanges, cutFillers } from './fillers.js';
 
@@ -17,7 +18,7 @@ export { removeRange, removeRanges, fillerRanges, cutFillers };
 import { barFiles, placeProgress } from './progress.js';
 import { audible, soundType } from './audio.js';
 import { findPauses, cutPauses, evenVolumes, findBeats, clipBeats, fitToBeats, findShots, motionWord } from './smart.js';
-import { autoReframe, busiestVideoTrack, sampleFrames } from './smartui.js';
+import { autoReframe, busiestVideoTrack, sampleFrames, sampleColor } from './smartui.js';
 import { autoCaptions } from './captions.js';
 
 const EPS = 1e-6;
@@ -146,6 +147,7 @@ export function describeOp(op, app) {
     case 'translate_captions': return op.mode === 'replace' ? `Translate the captions into ${LANG_LABEL[op.language]}` : `Add ${LANG_LABEL[op.language]} subtitles above the captions`;
     case 'cut_fillers': return 'Cut filler words (um, uh, you know, matlab) by their exact times';
     case 'outro': return `End with "${op.text}" for ${op.seconds} s and fade out`;
+    case 'match_color': return `Match the colour of every clip to the shot at ${fmt(op.at)}`;
     case 'make_shorts': return `Make ${op.shorts.length} vertical short${op.shorts.length === 1 ? '' : 's'} as new projects: ${op.shorts.map((x) => `“${x.title}” (${fmt(span(x.ranges))})`).join(', ')}`;
     case 'hook': return `Open with ${fmt(op.from)} to ${fmt(op.to)} as a hook, then the video from the start`;
     case 'jump_zoom': return `Zoom in ${Math.round((op.amount - 1) * 100)}% on every other jump cut`;
@@ -517,6 +519,13 @@ export async function applyPlan(app, ops, { onStep = () => {}, onProgress = () =
           if (last) last.fadeOut = Math.max(last.fadeOut || 0, Math.min(len, clipLength(last) / 2));
           const snd = p.clips.filter((c) => audible(p, c));
           for (const c of snd) if (clipEnd(c) > end - 0.05) c.audioFadeOut = Math.max(c.audioFadeOut || 0, Math.min(len, clipLength(c) / 2));
+          break;
+        }
+        case 'match_color': {
+          const ref = visualAt(p, op.at) || matchable(p)[0];
+          if (!ref) { done = false; note = 'No pictures to match'; break; }
+          const n = await matchColors(app, ref.id, matchable(p).map((c) => c.id), { sample: app.sampleColor || sampleColor }).catch(() => 0);
+          done = n > 0; note = n ? `${n} clip${n === 1 ? '' : 's'} matched` : 'Couldn’t read the pictures';
           break;
         }
         case 'make_shorts': {

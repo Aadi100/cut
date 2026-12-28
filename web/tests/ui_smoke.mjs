@@ -963,3 +963,32 @@ test('script tab: delete words to cut the video, find a word and cut every one, 
   assert.equal(words(), 'So um today we test it um now');
   assert.ok(Math.abs(projectDuration(app.project) - full) < 1e-6);
 });
+
+test('smart tools: match one clip, or all clips, to another clip’s colour', { skip: !JSDOM && 'jsdom not installed' }, async () => {
+  const { w, app } = await boot();
+  const { addMedia, addClip } = await import('../js/model.js');
+  const a = addMedia(app.project, { kind: 'video', name: 'camA.mp4', duration: 6, width: 1920, height: 1080 });
+  const b = addMedia(app.project, { kind: 'video', name: 'camB.mp4', duration: 6, width: 1920, height: 1080 });
+  const ca = addClip(app.project, { mediaId: a.id });
+  const cb = addClip(app.project, { mediaId: b.id, start: 6 });
+  app.commit('Add');
+  app.getFile = async (id) => id;
+  app.sampleColor = async (file, times) => times.map(() => {
+    const d = new Uint8ClampedArray(300 * 4);
+    for (let i = 0; i < d.length; i += 4) { const v = file === a.id ? 160 : 80; d[i] = v + (i % 31); d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255; }
+    return { rgba: d };
+  });
+  app.select([cb.id]);
+  const box = w.document.querySelector('#inspector-body');
+  const sel = box.querySelector('[data-matchref]');
+  assert.ok(sel, 'match colour row shows');
+  assert.match(sel.textContent, /camA\.mp4 at 0:00/);
+  box.querySelector('[data-smart="matchthis"]').click();
+  for (let i = 0; i < 50 && !app.project.clips.find((x) => x.id === cb.id).fx; i++) await new Promise((r) => setTimeout(r, 5));
+  const got = app.project.clips.find((x) => x.id === cb.id).fx;
+  assert.ok(got?.brightness > 10, JSON.stringify(got));
+  assert.equal(app.lastLabel, 'Match colour');
+  app.undo();
+  assert.equal(app.project.clips.find((x) => x.id === cb.id).fx, undefined);
+  assert.equal(app.project.clips.find((x) => x.id === ca.id).fx, undefined);
+});

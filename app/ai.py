@@ -94,6 +94,10 @@ OPS: dict[str, dict[str, Any]] = {
     "outro": {"doc": "An ending: a big centred line for the last `seconds` (2-8), e.g. \"Thanks for watching\" or a next-video "
                      "tease (in the video's language), with the picture and sound fading out under it. text: max 60 characters.",
               "fields": {"text": ("text", 60), "seconds": ("num", 2, 8, 4)}},
+    "match_color": {"doc": "Make every video and picture clip match the colour (brightness, contrast, colour strength, warmth) "
+                           "of the clip on screen at time `at`, so footage from different cameras or light looks like one "
+                           "shoot. Use when asked to match colours or when clips look different; not together with look.",
+                    "fields": {"at": ("num", 0, 36000, 0)}},
     "make_shorts": {"doc": "Make several separate vertical shorts (Reels, TikTok, YouTube Shorts) from one long video, each saved "
                            "as its own new project; the open video is not changed. shorts: up to 5 of {\"title\": a punchy "
                            "on-screen title in the video's language, \"ranges\": [[from, to], ...] whole sentences that make "

@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Radixyn Cut editor front end. No build step: the files are served as they are.",
   "scripts": {
-    "test": "node --test tests/model.test.mjs tests/compose.test.mjs tests/export.test.mjs tests/timeline.test.mjs tests/text.test.mjs tests/effects.test.mjs tests/audio.test.mjs tests/keys.test.mjs tests/brand.test.mjs tests/smart.test.mjs tests/speed.test.mjs tests/shape.test.mjs tests/edit.test.mjs tests/output.test.mjs tests/cloud.test.mjs tests/clean.test.mjs tests/ai.test.mjs tests/script.test.mjs",
+    "test": "node --test tests/model.test.mjs tests/compose.test.mjs tests/export.test.mjs tests/timeline.test.mjs tests/text.test.mjs tests/effects.test.mjs tests/audio.test.mjs tests/keys.test.mjs tests/brand.test.mjs tests/smart.test.mjs tests/speed.test.mjs tests/shape.test.mjs tests/edit.test.mjs tests/output.test.mjs tests/cloud.test.mjs tests/clean.test.mjs tests/ai.test.mjs tests/script.test.mjs tests/colormatch.test.mjs",
     "test:ui": "node --test tests/ui_smoke.mjs tests/site.test.mjs",
     "test:layout": "node --test tests/layout.test.mjs"
   },
