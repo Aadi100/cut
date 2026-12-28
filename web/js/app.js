@@ -11,6 +11,7 @@ import { bindStock } from './stock.js';
 import { bindReviews } from './reviewui.js';
 import { bindPalette } from './palette.js';
 import { bindHistory } from './historyui.js';
+import { makeSample } from './sample.js';
 import { ANIM_PROPS, EASES, MOTIONS, applyMotion, clearKeys, hasKeys, isAnimated, keyAt, keyTimes, setEaseAt, setKey, toggleKey, valueAt } from './keys.js';
 import { Timeline } from './timeline.js';
 import { Player } from './player.js';
@@ -424,6 +425,7 @@ class App {
     $('#btn-help').addEventListener('click', () => $('#help-dialog').showModal());
     $('#btn-ai').addEventListener('click', () => this.askBar.focus());
     $('#pe-import').addEventListener('click', () => fileInput.click());
+    $('#pe-sample')?.addEventListener('click', () => makeSample(this));
     $$('.pe-chips [data-ask]').forEach((b) => b.addEventListener('click', () => this.askBar.focus(b.dataset.ask)));
     $$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
     $('#menu-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#file-menu').classList.toggle('open'); });

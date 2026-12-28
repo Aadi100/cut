@@ -14,6 +14,7 @@ export function commands(app) {
     ['export', 'Export the video', 'File', 'render download mp4 gif save', 'Ctrl+E', click('#btn-export')],
     ['projects', 'Open a project', 'File', 'projects recent', null, click('#btn-projects')],
     ['new', 'New project', 'File', 'start blank', null, click('#btn-new')],
+    ['sample', 'Try a sample project', 'File', 'demo example test', null, click('#pe-sample')],
     ['save-file', 'Save the project as a file', 'File', 'backup download project file', 'Ctrl+S', click('#btn-save-file')],
     ['dashboard', 'Go to the dashboard', 'File', 'home projects back', null, () => { location.href = '/app'; }],
     ['undo', 'Undo', 'Edit', '', 'Ctrl+Z', () => app.undo()],

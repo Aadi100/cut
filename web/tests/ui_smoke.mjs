@@ -1128,3 +1128,24 @@ test('Ask bar: "For this video" suggestions appear and a press asks the AI', { s
   fit.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true }));
   assert.deepEqual(asked, ['Zoom in where things happen on my screen recording']);
 });
+
+test('a sample project can be made in the browser and edited by text', { skip: !JSDOM && 'jsdom not installed' }, async () => {
+  const { w, app, $ } = await boot();
+  app.probeFile = async (f) => (f.type.startsWith('image/') ? { kind: 'image', width: 1280, height: 720 } : { kind: 'audio', duration: 18, hasAudio: true });
+  $('#pe-sample').click();
+  for (let i = 0; i < 100 && app.project.name !== 'Sample project'; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(app.project.name, 'Sample project');
+  assert.equal($('#project-name').value, 'Sample project');
+  const kinds = app.project.clips.map((c) => c.type || app.project.media[c.mediaId].kind).sort();
+  assert.deepEqual(kinds, ['audio', 'captions', 'image', 'image', 'image', 'text']);
+  app.showTab('script');
+  assert.match($('#script-body').textContent, /Welcome to Radixyn Cut/);
+  // deleting the "Um," cuts it from the sample
+  const um = [...w.document.querySelectorAll('#script-body .tk.w')].find((x) => x.textContent === 'Um,');
+  um.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, button: 0 }));
+  $('#script-body').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+  assert.ok(![...w.document.querySelectorAll('#script-body .tk.w')].some((x) => x.textContent === 'Um,'));
+  // not offered over an existing project
+  const { makeSample } = await import('../js/sample.js');
+  assert.equal(await makeSample(app), false);
+});

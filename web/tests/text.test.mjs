@@ -232,3 +232,19 @@ test('captions can show one word at a time, or colour the words already said', a
   assert.equal(cap.wordMode, undefined);
   assert.equal(stillSpans(cap).length, 4, 'word highlight still splits by word');
 });
+
+test('the sample narration has word times in order, and its music is quiet at the ends', async () => {
+  const { sampleCues, sampleMusic } = await import('../js/sample.js');
+  const cues = sampleCues();
+  assert.equal(cues.length, 5);
+  for (const q of cues) {
+    assert.equal(q.words.map((x) => x.text).join(' '), q.text);
+    for (let i = 1; i < q.words.length; i++) assert.ok(q.words[i].start >= q.words[i - 1].end);
+    assert.ok(q.end > q.words.at(-1).end);
+  }
+  for (let i = 1; i < cues.length; i++) assert.ok(cues[i].start >= cues[i - 1].end - 0.05, `line ${i} starts after the last`);
+  const m = sampleMusic(4);
+  assert.equal(m.length, 4 * 22050);
+  assert.ok(Math.abs(m[0]) < 0.01 && Math.abs(m[m.length - 1]) < 0.01);
+  assert.ok(Math.max(...m.slice(30000, 40000).map(Math.abs)) > 0.1);
+});

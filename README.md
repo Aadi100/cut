@@ -10,6 +10,13 @@ their code, look or names.
 
 ## What works now
 
+### Round 38: a sample project to try things with
+
+- **Try a sample project:** on an empty editor (or from Ctrl+K), one press makes a short project right in the
+  browser: three pictures, a music bed and narration captions with word times. It's enough to try the Script
+  tab (delete the "Um,"), caption looks, the AI, export and the rest without footage of your own. The preview
+  uses it too.
+
 ### Round 37: suggestions that fit this video
 
 - **For this video:** the Ask bar's suggestions now open with up to four requests picked from what is on the
