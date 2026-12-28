@@ -94,6 +94,10 @@ OPS: dict[str, dict[str, Any]] = {
     "outro": {"doc": "An ending: a big centred line for the last `seconds` (2-8), e.g. \"Thanks for watching\" or a next-video "
                      "tease (in the video's language), with the picture and sound fading out under it. text: max 60 characters.",
               "fields": {"text": ("text", 60), "seconds": ("num", 2, 8, 4)}},
+    "switch_speakers": {"doc": "Podcast or interview filmed with one camera and one mic per person, stacked on the timeline at "
+                               "the same time: cut the pictures to whoever is talking (all the sound keeps playing). Use when "
+                               "the summary shows two or more talking video clips that overlap on different tracks.",
+                        "fields": {}},
     "stock_broll": {"doc": "Only when the summary says stock_footage: true. Find a free stock video (Pexels) and show it over "
                            "the main video from `at` for `duration` seconds as a cutaway; the speaker's sound keeps playing. "
                            "query: 1-4 plain English words for what the shot shows (\"city traffic night\", \"coffee pour\"), "

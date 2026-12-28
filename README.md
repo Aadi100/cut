@@ -10,6 +10,14 @@ their code, look or names.
 
 ## What works now
 
+### Round 29: podcast camera switching
+
+- **Switch cameras:** film a podcast or interview with one camera and one mic per person, stack the cameras on
+  separate tracks at the same time, and press "Cut to whoever is talking" in a camera's Smart tools (or ask the
+  AI). Each camera's own sound says when that person speaks. Short interjections and cross-talk don't cause a
+  cut, and every shot lasts at least 1.6 seconds. All the sound keeps playing: the cameras are split at the same
+  moments and the ones not on screen are hidden, shown striped on the timeline. One undo puts it back.
+
 ### Round 28: free stock videos (Pexels)
 
 - **Stock videos window:** the search button next to Import in the Media tab searches free Pexels videos in the

@@ -449,3 +449,21 @@ test('the AI can find a stock video and lay it over the talking video', async ()
   assert.equal(c.scale, 1, 'same shape as the frame: fits exactly');
   assert.deepEqual(validate(p), []);
 });
+
+test('the AI can cut a two-camera podcast to whoever is talking', async () => {
+  const p = createProject();
+  const A = addMedia(p, { kind: 'video', name: 'host.mp4', duration: 20, width: 1920, height: 1080, hasAudio: true });
+  const B = addMedia(p, { kind: 'video', name: 'guest.mp4', duration: 20, width: 1920, height: 1080, hasAudio: true });
+  const [top, low] = p.tracks.filter((t) => t.kind === 'video');
+  addClip(p, { mediaId: A.id, trackId: low.id });
+  addClip(p, { mediaId: B.id, trackId: top.id });
+  const peaks = new Map([[A.id, talkPeaks(20, [[0, 8], [14, 20]])], [B.id, talkPeaks(20, [[8, 14]])]]);
+  const app = { project: p, state: { time: 0, selection: new Set() }, peaksOf: (id) => peaks.get(id) || null, player: {} };
+  assert.equal(describeOp({ op: 'switch_speakers' }), 'Switch the cameras to whoever is talking');
+  const res = await applyPlan(app, [{ op: 'switch_speakers' }]);
+  assert.ok(res[0].done, res[0].note);
+  assert.match(res[0].note, /2 cameras, 2 switches/);
+  const one = setup();
+  const none = await applyPlan(one.app, [{ op: 'switch_speakers' }]);
+  assert.equal(none[0].done, false);
+});

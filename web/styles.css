@@ -724,3 +724,6 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); backgrou
 .stock-item.added::after { content: 'Added'; position: absolute; left: 6px; bottom: 6px; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: var(--audio); color: #fff; }
 .stock-credit { margin-right: auto; align-self: center; }
 .stock-credit a { color: inherit; }
+
+/* a camera piece that is hidden because another camera is on screen (its sound still plays) */
+.clip.off-screen { opacity: .38; background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, .06) 6px 12px); }

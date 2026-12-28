@@ -1024,3 +1024,25 @@ test('stock videos window: explains when the server has no key, searches and add
   $('#stock-close').click();
   assert.equal($('#stock-dialog').hasAttribute('open'), false);
 });
+
+test('smart tools: a two-camera podcast cuts to whoever is talking, and undo puts it back', { skip: !JSDOM && 'jsdom not installed' }, async () => {
+  const { w, app } = await boot();
+  const { addMedia, addClip } = await import('../js/model.js');
+  const A = addMedia(app.project, { kind: 'video', name: 'host.mp4', duration: 20, width: 1920, height: 1080, hasAudio: true });
+  const B = addMedia(app.project, { kind: 'video', name: 'guest.mp4', duration: 20, width: 1920, height: 1080, hasAudio: true });
+  const [top, low] = app.project.tracks.filter((t) => t.kind === 'video');
+  const ca = addClip(app.project, { mediaId: A.id, trackId: low.id });
+  addClip(app.project, { mediaId: B.id, trackId: top.id });
+  const mic = (talk) => { const rms = new Uint8Array(2000); for (let i = 0; i < 2000; i++) rms[i] = talk.some(([a, b]) => i / 100 >= a && i / 100 < b) ? 140 : 20; return { rate: 100, duration: 20, rms, peak: rms }; };
+  const pk = { [A.id]: mic([[0, 9]]), [B.id]: mic([[9, 20]]) };
+  app.peaksOf = (id) => pk[id] || null;
+  app.commit('Add');
+  app.select([ca.id]);
+  const btn = w.document.querySelector('#inspector-body [data-smart="multicam"]');
+  assert.ok(btn, 'the switch cameras row shows');
+  btn.click();
+  assert.equal(app.lastLabel, 'Switch to the speaker');
+  assert.equal(app.project.clips.filter((c) => c.opacity === 0).length, 2);
+  app.undo();
+  assert.equal(app.project.clips.length, 2);
+});

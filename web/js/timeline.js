@@ -188,7 +188,9 @@ export class Timeline {
     const m = isGenerated(c) ? null : (this.p.media[c.mediaId] || { name: 'missing', kind: 'video' });
     const sel = this.app.state.selection.has(c.id);
     const missing = m && !this.app.hasFile(c.mediaId);
-    const d = el('div', `clip kind-${kind}${sel ? ' selected' : ''}${missing ? ' missing' : ''}`, { 'data-clip': c.id });
+    const off = kind === 'video' && c.opacity === 0;
+    const d = el('div', `clip kind-${kind}${sel ? ' selected' : ''}${missing ? ' missing' : ''}${off ? ' off-screen' : ''}`, { 'data-clip': c.id });
+    if (off) d.title = 'Hidden: another camera is on screen here. Its sound still plays.';
     d.style.left = `${this.t2x(c.start)}px`;
     d.style.width = `${Math.max(2, this.t2x(clipLength(c)))}px`;
     let name;

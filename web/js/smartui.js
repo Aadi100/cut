@@ -6,6 +6,7 @@ import { soundType, audible } from './audio.js';
 import { findPauses, cutPauses, evenVolumes, findBeats, clipBeats, fitToBeats, columnActivity, busiestCentre, smoothPath, reframeClip } from './smart.js';
 import { loadMediabunny } from './export.js';
 import { matchable, matchColors } from './colormatch.js';
+import { cameraGroup, switchToSpeaker } from './multicam.js';
 
 const PAUSES = { short: { label: 'Short', min: 0.4 }, normal: { label: 'Normal', min: 0.7 }, long: { label: 'Long', min: 1.2 } };
 
@@ -63,6 +64,11 @@ export function smartCardHtml(app, c) {
       ${wider ? `<button class="btn small wide" data-smart="reframe"${m.kind === 'video' ? '' : ' disabled'}>${m.kind === 'video' ? 'Fill the frame and follow the action' : 'Works on videos'}</button>`
         : '<p class="card-hint">For an upright video from wide footage, use the Vertical short template first, then reframe each clip here.</p>'}</div>`);
   }
+  const cams = cameraGroup(p, c);
+  if (cams.length >= 2) {
+    rows.push(`<div class="smart-row"><div class="smart-head"><b>Switch cameras</b><span>${cams.length} cameras with their own sound</span></div>
+      <button class="btn small wide" data-smart="multicam" title="For podcasts and interviews: the picture follows whoever is talking; all the sound keeps playing">Cut to whoever is talking</button></div>`);
+  }
   const others = (m.kind === 'video' || m.kind === 'image') ? matchable(p).filter((x) => x.id !== c.id) : [];
   if (others.length) {
     const opts = others.sort((a, b) => a.start - b.start).map((x) => `<option value="${esc(x.id)}">${esc(p.media[x.mediaId]?.name || 'Clip')} at ${clock(x.start)}</option>`).join('');
@@ -116,6 +122,13 @@ export function bindSmartCard(app, box, c, rebuild) {
       app.toast(`${n} clip${n === 1 ? '' : 's'} on ${track.name} now change on the beat.`);
     }
     if (what === 'reframe') await autoReframe(app, c);
+    if (what === 'multicam') {
+      const r = switchToSpeaker(p, cameraGroup(p, c), app.peaksOf);
+      if (!r) { app.toast('Still reading the sound of each camera. Try again in a moment.'); return; }
+      app.commit('Switch to the speaker');
+      app.toast(`The picture now follows whoever is talking: ${r.switches} switch${r.switches === 1 ? '' : 'es'} across ${r.cameras} cameras. Undo puts it back.`, 5000);
+      return;
+    }
     if (what === 'matchthis' || what === 'matchall') {
       const ref = what === 'matchthis' ? box.querySelector('[data-matchref]')?.value : c.id;
       const ids = what === 'matchthis' ? [c.id] : matchable(p).map((x) => x.id);

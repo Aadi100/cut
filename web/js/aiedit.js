@@ -11,6 +11,7 @@ import { SFX, SFX_PEAK, sfxFile, sfxFileName } from './sfx.js';
 import { exportStill } from './export.js';
 import { fillScale } from './compose.js';
 import { matchable, matchColors } from './colormatch.js';
+import { largestCameraGroup, switchToSpeaker } from './multicam.js';
 import { addStockVideo, pickStock, stockOrientation, stockReady } from './stock.js';
 import { removeRange, removeRanges } from './ranges.js';
 import { fillerRanges, cutFillers } from './fillers.js';
@@ -149,6 +150,7 @@ export function describeOp(op, app) {
     case 'translate_captions': return op.mode === 'replace' ? `Translate the captions into ${LANG_LABEL[op.language]}` : `Add ${LANG_LABEL[op.language]} subtitles above the captions`;
     case 'cut_fillers': return 'Cut filler words (um, uh, you know, matlab) by their exact times';
     case 'outro': return `End with "${op.text}" for ${op.seconds} s and fade out`;
+    case 'switch_speakers': return 'Switch the cameras to whoever is talking';
     case 'stock_broll': return `Find a free stock video of “${op.query}” and show it at ${fmt(op.at)} for ${op.duration} s`;
     case 'match_color': return `Match the colour of every clip to the shot at ${fmt(op.at)}`;
     case 'make_shorts': return `Make ${op.shorts.length} vertical short${op.shorts.length === 1 ? '' : 's'} as new projects: ${op.shorts.map((x) => `“${x.title}” (${fmt(span(x.ranges))})`).join(', ')}`;
@@ -522,6 +524,14 @@ export async function applyPlan(app, ops, { onStep = () => {}, onProgress = () =
           if (last) last.fadeOut = Math.max(last.fadeOut || 0, Math.min(len, clipLength(last) / 2));
           const snd = p.clips.filter((c) => audible(p, c));
           for (const c of snd) if (clipEnd(c) > end - 0.05) c.audioFadeOut = Math.max(c.audioFadeOut || 0, Math.min(len, clipLength(c) / 2));
+          break;
+        }
+        case 'switch_speakers': {
+          const group = largestCameraGroup(p);
+          if (group.length < 2) { done = false; note = 'Needs two or more cameras with their own sound, on different tracks at the same time'; break; }
+          const r = switchToSpeaker(p, group, app.peaksOf);
+          if (!r) { done = false; note = 'Still reading the sound; try again in a moment'; break; }
+          note = `${r.cameras} cameras, ${r.switches} switch${r.switches === 1 ? '' : 'es'}`;
           break;
         }
         case 'stock_broll': {
