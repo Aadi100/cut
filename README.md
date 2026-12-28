@@ -10,6 +10,13 @@ their code, look or names.
 
 ## What works now
 
+### Round 37: suggestions that fit this video
+
+- **For this video:** the Ask bar's suggestions now open with up to four requests picked from what is on the
+  timeline, each with its reason: pauses and ums found, someone talks with no captions yet, music in the library
+  but not used, a long wide video that could become shorts, two cameras with their own sound, a silent screen
+  recording, clips from different files with unmatched colour, loudness not set. One press asks the AI.
+
 ### Round 36: auto zoom for screen recordings
 
 - **Auto zoom:** in a video clip's Smart tools (or "zoom in where things happen on my screen recording" to the

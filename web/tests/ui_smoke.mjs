@@ -1113,3 +1113,18 @@ test('export: "Also make" offers the other shapes, not the one being exported', 
   w.document.querySelector('#ex-kind [data-kind="gif"]').click();
   assert.equal($('#ex-also').hidden, true, 'only for videos');
 });
+
+test('Ask bar: "For this video" suggestions appear and a press asks the AI', { skip: !JSDOM && 'jsdom not installed' }, async () => {
+  const { w, app, $ } = await boot();
+  const { addMedia, addClip } = await import('../js/model.js');
+  addClip(app.project, { mediaId: addMedia(app.project, { kind: 'video', name: 'screen.mp4', duration: 40, width: 1920, height: 1080, hasAudio: false }).id });
+  app.commit('Add');
+  const asked = [];
+  app.askBar.ask = (t) => asked.push(t);
+  app.askBar.showSuggestions();
+  const fit = w.document.querySelector('#ask-panel .chip.fit');
+  assert.ok(fit, 'a fitting suggestion shows');
+  assert.match(fit.textContent, /screen recording/);
+  fit.dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true }));
+  assert.deepEqual(asked, ['Zoom in where things happen on my screen recording']);
+});

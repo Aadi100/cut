@@ -1,4 +1,5 @@
 // The "Ask" bar under the preview: type or say what you want, see the plan, apply it as one undo step.
+import { suggestFor } from './suggest.js';
 import { timelineSummary, describeOp, applyPlan, clock, lookAtPictures, stepTime, fmt } from './aiedit.js';
 import { addMarker } from './model.js';
 
@@ -100,13 +101,21 @@ export class AskBar {
 
   showSuggestions() {
     const recent = loadHistory();
+    let fits = [];
+    try { fits = suggestFor(this.app.project, { peaksOf: this.app.peaksOf?.bind(this.app) || (() => null), info: this.app.serverInfo }); } catch { fits = []; }
     this.show('tips', `${recent.length ? `<div class="ask-head"><b>Recent</b></div>
       <div class="ask-tips ask-recent">${recent.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join('')}</div>` : ''}
       ${this.convo.length ? `<div class="ask-convo"><span class="tiny">Follow-ups build on “${esc(this.convo[this.convo.length - 1].ask.slice(0, 60))}”</span><button type="button" class="btn ghost small" data-fresh>Start fresh</button></div>` : ''}
+      ${fits.length ? `<div class="ask-head"><b>For this video</b></div>
+      <div class="ask-tips ask-fit">${fits.map((x) => `<button type="button" class="chip fit" title="${esc(x.why)}"><span>${esc(x.ask)}</span><small>${esc(x.why)}</small></button>`).join('')}</div>` : ''}
       <div class="ask-head"><b>Try asking</b><span class="tiny">Press / to jump here</span></div>
       <div class="ask-tips">${SUGGESTIONS.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join('')}</div>`);
     this.panel.querySelector('[data-fresh]')?.addEventListener('mousedown', (e) => { e.preventDefault(); this.convo = []; this.showSuggestions(); });
-    this.panel.querySelectorAll('.chip').forEach((b) => b.addEventListener('mousedown', (e) => { e.preventDefault(); this.input.value = b.textContent; this.ask(b.textContent); }));
+    this.panel.querySelectorAll('.chip').forEach((b) => b.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      const text = (b.querySelector('span') || b).textContent;
+      this.input.value = text; this.ask(text);
+    }));
   }
 
   showNote(title, text) {
